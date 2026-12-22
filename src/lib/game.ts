@@ -58,8 +58,11 @@ const LEVEL_COST: Record<number, [Tier, number]> = {
   6: ['philosophies', 4], 7: ['philosophies', 6], 8: ['philosophies', 12], 9: ['philosophies', 16],
 }
 
+/** Tier and count of the book to raise a talent from `level` to level + 1. */
+export const levelBook = (level: number): [Tier, number] => LEVEL_COST[level]
+
 export type TierCounts = Record<Tier, number>
-const zero = (): TierCounts => ({ teachings: 0, guide: 0, philosophies: 0 })
+export const zero = (): TierCounts => ({ teachings: 0, guide: 0, philosophies: 0 })
 
 /** Books to raise each talent to its own target (same index in both arrays). */
 export function bookCost(talents: readonly number[], targets: readonly number[]): TierCounts {

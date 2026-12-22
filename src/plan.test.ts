@@ -79,7 +79,7 @@ describe('talent materials', () => {
   it('is not done while a talent material is missing, even with every book', () => {
     const c = character(KLEE, 90, 6, [9, 9, 9])
     const target = { level: 90, talents: [10, 10, 10] as [number, number, number] }
-    const books = { [stockKey(c, 'philosophies')]: 48 }
+    const books = { [stockKey('freedom', 'philosophies')]: 48 }
     expect(planFor(c, target, books, MONDAY).done).toBe(false)
     const all = { ...books, [materialKey(112010)]: 36, [materialKey(RING)]: 6, [materialKey(CROWN)]: 3 }
     expect(planFor(c, target, all, MONDAY).done).toBe(true)
@@ -100,7 +100,7 @@ describe('targets', () => {
     const c = character(KLEE, 70, 4, [4, 4, 4])
     const full = planFor(c, DEFAULT_TARGET, {}, MONDAY)
     const small = planFor(c, effectiveTarget(c, { level: 80, talents: [6, 6, 6] }), {}, MONDAY)
-    expect(small.need.philosophies).toBe(0)
+    expect(small.books[0].need.philosophies).toBe(0)
     expect(small.phase).toEqual({ from: 4, to: 5 })
     expect(small.mora).toBeLessThan(full.mora)
   })
@@ -109,10 +109,11 @@ describe('targets', () => {
 describe('today', () => {
   it('counts owned books toward the goal and focuses the highest tier missing', () => {
     const c = character(XIAO, 90, 6, [9, 9, 5])
-    const plan = planFor(c, DEFAULT_TARGET, { [stockKey(c, 'philosophies')]: 4 }, MONDAY)
-    expect(plan.need.philosophies).toBe(22) // 4 + 6 + 12 for one talent 6 -> 9
-    expect(plan.missing.philosophies).toBe(18)
-    expect(plan.focus).toBe('philosophies')
+    const plan = planFor(c, DEFAULT_TARGET, { [stockKey('prosperity', 'philosophies')]: 4 }, MONDAY)
+    expect(plan.books).toHaveLength(1)
+    expect(plan.books[0].need.philosophies).toBe(22) // 4 + 6 + 12 for one talent 6 -> 9
+    expect(plan.books[0].missing.philosophies).toBe(18)
+    expect(plan.focus).toEqual({ series: 'prosperity', tier: 'philosophies' })
     expect(plan.openToday).toBe(true)
   })
 
@@ -130,5 +131,44 @@ describe('today', () => {
     expect(plan.openToday).toBe(false)
     expect(plan.reopensIn).toBe(1)
     expect(planFor(character(NAHIDA, 90, 6, [6, 9, 9]), DEFAULT_TARGET, {}, TUESDAY).openToday).toBe(true)
+  })
+})
+
+describe('Travelers', () => {
+  const AETHER = 10000005
+  const GEO = 506 // skill depot
+  const geo = (talents: number[]) => {
+    const order = (data.characters as Record<string, { skillOrder: number[] | null }>)[`${AETHER}-${GEO}`].skillOrder!
+    const c = toCharacter({ id: AETHER, depot: GEO, level: 90, ascension: 6, skills: Object.fromEntries(order.map((s, i) => [s, talents[i]])) })
+    if (!c) throw new Error('no Geo Traveler')
+    return c
+  }
+
+  it('picks the element from the skill depot and keeps the avatar id for stock and targets', () => {
+    const c = geo([1, 1, 1])
+    expect(c.element).toBe('geo')
+    expect(c.id).toBe(String(AETHER))
+    expect(toCharacter({ id: AETHER, level: 90, ascension: 6, skills: {} })).toBeNull()
+  })
+
+  it('rotates books through three series; Geo normal attack uses Mondstadt books', () => {
+    const plan = planFor(geo([1, 1, 1]), DEFAULT_TARGET, {}, MONDAY)
+    expect(plan.books.map((b) => b.series)).toEqual(['freedom', 'resistance', 'ballad', 'prosperity', 'diligence', 'gold'])
+    const by = Object.fromEntries(plan.books.map((b) => [b.series, b.need]))
+    // Levels 1->2, 4->5, 7->8 use the first series of the rotation.
+    expect(by.freedom).toEqual({ teachings: 3, guide: 6, philosophies: 6 })
+    expect(by.prosperity).toEqual({ teachings: 6, guide: 12, philosophies: 12 })
+    const total = plan.books.reduce((sum, b) => sum + b.need.philosophies, 0)
+    expect(total).toBe(3 * (4 + 6 + 12))
+  })
+
+  it('focuses on a series open today and finishes only when every series is in stock', () => {
+    const c = geo([9, 9, 8])
+    const plan = planFor(c, DEFAULT_TARGET, {}, TUESDAY)
+    // Burst 8 -> 9 needs 12 Philosophies of Diligence (Liyue, Tue/Fri).
+    expect(plan.books).toHaveLength(1)
+    expect(plan.focus).toEqual({ series: 'diligence', tier: 'philosophies' })
+    expect(planFor(c, DEFAULT_TARGET, {}, MONDAY).openToday).toBe(false)
+    expect(planFor(c, DEFAULT_TARGET, {}, MONDAY).reopensIn).toBe(1)
   })
 })

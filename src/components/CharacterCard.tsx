@@ -23,12 +23,15 @@ type Float = { id: number; n: number }
 
 export function CharacterCard({ plan, rank, index, t, dayName, onAdd, customTarget, onTarget }: Props) {
   const [editing, setEditing] = useState(false)
-  const { character: c, target, focus, missing, owned, need } = plan
+  const { character: c, target, focus, books } = plan
   const name = c.name[t.lang]
-  const series = seriesName(c.series, t.lang)
-  const itemName = (tier: Tier) => `${t.tier[tier]} · ${series}`
+  const itemName = (series: string, tier: Tier) => tierName(series, tier, t.lang)
+  const focusBook = focus && books.find((b) => b.series === focus.series)
   const farmable = plan.openToday && focus !== null
-  const talentsDone = focus === null
+  const booksLeft = books.filter((b) => TIERS.some((tier) => b.missing[tier] > 0))
+  const talentsDone = booksLeft.length === 0
+  // When nothing is open today: the series whose domain reopens first.
+  const next = booksLeft.find((b) => b.reopensIn === plan.reopensIn)
 
   // Feedback for an addition: a "+n" chip that floats off the buttons and a
   // glint across the progress bar. Both re-trigger on every press.
@@ -46,8 +49,8 @@ export function CharacterCard({ plan, rank, index, t, dayName, onAdd, customTarg
   let line: string
   if (plan.done) line = t.done
   else if (talentsDone) line = matsMissing > 0 ? t.matsLeft(matsMissing) : t.ascReady
-  else if (farmable) line = t.missing(missing[focus], itemName(focus))
-  else line = t.backOn(series, plan.reopensIn === 1 ? t.tomorrow : dayName(plan.reopensIn))
+  else if (farmable && focusBook) line = t.missing(focusBook.missing[focus.tier], `${t.tier[focus.tier]} · ${seriesName(focus.series, t.lang)}`)
+  else line = t.backOn(seriesName(next?.series ?? books[0].series, t.lang), plan.reopensIn === 1 ? t.tomorrow : dayName(plan.reopensIn))
 
   return (
     <article
@@ -92,16 +95,18 @@ export function CharacterCard({ plan, rank, index, t, dayName, onAdd, customTarg
         </i>
       </div>
 
-      {farmable && focus && (
+      {farmable && focus && focusBook && (
         <div className="card__act">
           <p className="card__count">
-            <BookIcon series={c.series} tier={focus} />
-            <b><Roll value={owned[focus]} /></b>
-            <span>/{need[focus]}</span>
+            <BookIcon series={focus.series} tier={focus.tier} />
+            <b><Roll value={focusBook.owned[focus.tier]} /></b>
+            <span>/{focusBook.need[focus.tier]}</span>
             <small title={t.etaHint}>{t.eta(plan.eta)}</small>
           </p>
-          <button type="button" className="btn-add" onClick={() => add(stockKey(c, focus), 1)} aria-label={t.add(1, itemName(focus))}>+1</button>
-          <button type="button" className="btn-add" onClick={() => add(stockKey(c, focus), 3)} aria-label={t.add(3, itemName(focus))}>+3</button>
+          <button type="button" className="btn-add" onClick={() => add(stockKey(focus.series, focus.tier), 1)}
+            aria-label={t.add(1, itemName(focus.series, focus.tier))}>+1</button>
+          <button type="button" className="btn-add" onClick={() => add(stockKey(focus.series, focus.tier), 3)}
+            aria-label={t.add(3, itemName(focus.series, focus.tier))}>+3</button>
           {floats.map((f) => (
             <span key={f.id} className="card__float" aria-hidden="true"
               onAnimationEnd={() => setFloats((all) => all.filter((x) => x.id !== f.id))}>
@@ -118,19 +123,23 @@ export function CharacterCard({ plan, rank, index, t, dayName, onAdd, customTarg
           <summary>{t.details}</summary>
           {!talentsDone && <h4 className="card__section">{t.books}</h4>}
           {!talentsDone && <ul>
-            {TIERS.filter((tier) => need[tier] > 0 || owned[tier] > 0).map((tier) => (
-              <li key={tier} className="mat" title={tierName(c.series, tier, t.lang)}>
-                <BookIcon series={c.series} tier={tier} />
-                <span className="card__tier">{t.tier[tier]}</span>
-                <span className="card__tiercount">
-                  <b><Roll value={owned[tier]} /></b>/{need[tier]}
-                </span>
-                <button type="button" className="btn-step" disabled={owned[tier] === 0}
-                  onClick={() => add(stockKey(c, tier), -1)} aria-label={t.remove(itemName(tier))}>−</button>
-                <button type="button" className="btn-step"
-                  onClick={() => add(stockKey(c, tier), 1)} aria-label={t.add(1, itemName(tier))}>+1</button>
-              </li>
-            ))}
+            {books.flatMap((b) => [
+              // Several series (Travelers): a label per series, rows keep the short tier name.
+              ...(books.length > 1 ? [<li key={b.series} className="card__series">{seriesName(b.series, t.lang)}</li>] : []),
+              ...TIERS.filter((tier) => b.need[tier] > 0 || b.owned[tier] > 0).map((tier) => (
+                <li key={`${b.series}:${tier}`} className="mat" title={itemName(b.series, tier)}>
+                  <BookIcon series={b.series} tier={tier} />
+                  <span className="card__tier">{t.tier[tier]}</span>
+                  <span className="card__tiercount">
+                    <b><Roll value={b.owned[tier]} /></b>/{b.need[tier]}
+                  </span>
+                  <button type="button" className="btn-step" disabled={b.owned[tier] === 0}
+                    onClick={() => add(stockKey(b.series, tier), -1)} aria-label={t.remove(itemName(b.series, tier))}>−</button>
+                  <button type="button" className="btn-step"
+                    onClick={() => add(stockKey(b.series, tier), 1)} aria-label={t.add(1, itemName(b.series, tier))}>+1</button>
+                </li>
+              )),
+            ])}
           </ul>}
           {plan.materials.length > 0 && (
             <>

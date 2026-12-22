@@ -50,7 +50,7 @@ Un appareil qui **rejoint** un compte voit ses valeurs passer après celles du c
 
 **Connexion par code ou par lien.** Le lien magique connecte le navigateur où l'e-mail est ouvert ; le code à 6 chiffres connecte l'appareil où on le tape (mail sur PC, app sur téléphone).
 
-**Données du jeu vérifiées au build.** `npm run data` lit genshin-db et le magasin public d'Enka, puis écrit `src/data/game-data.json` (124 persos, 24 séries de livres, 241 matériaux, noms FR/EN). Le script échoue si un coût ou un jour de donjon contredit ce que l'app suppose. Les portraits viennent d'Enka, les icônes d'objets de gi.yatta.moe : le magasin d'Enka n'a pas les matériaux récents.
+**Données du jeu vérifiées au build.** `npm run data` lit genshin-db et le magasin public d'Enka, puis écrit `src/data/game-data.json` (124 persos, 24 séries de livres, 241 matériaux, noms FR/EN). Le script échoue si un coût ou un jour de donjon contredit ce que l'app suppose. Le Voyageur vient de gi.yatta.moe, talent par talent : ses livres tournent entre les trois séries d'une région, et l'attaque normale du Voyageur Géo utilise ceux de Mondstadt. Les portraits viennent d'Enka, les icônes d'objets de gi.yatta.moe : le magasin d'Enka n'a pas les matériaux récents.
 
 **Mouvement utile.** Compteur qui roule au +1, cartes qui glissent vers leur nouvelle place quand l'ordre change (FLIP, une animation par carte même en cliquant vite), jauge de résine. `prefers-reduced-motion` coupe tout.
 
@@ -82,7 +82,7 @@ Puis ajouter l'URL du Worker dans Supabase → Authentication → URL Configurat
 
 ## Limites connues
 
-- Voyageur non pris en charge (un jeu de talents par élément).
+- Voyageur Cryo non pris en charge : le magasin public d'Enka ne le connaît pas encore.
 - Pas de fusion entre tiers pour les gemmes ni le butin de monstres : chaque tier est compté à part.
 - Le mora des livres d'EXP de personnage n'est pas inclus.
 - Enka ne voit que les 8 persos de la vitrine.

@@ -1,5 +1,7 @@
 // Builds src/data/game-data.json from genshin-db (costs, books, domain days,
-// FR/EN names) and Enka's characters.json (talent skill order per avatar).
+// FR/EN names), Enka's characters.json (talent skill order per avatar) and,
+// for the Travelers, Yatta's per-element talent costs (genshin-db has one
+// table per element and misses that Geo's normal attack uses Mondstadt books).
 // Run: npm run data. Fails loudly when the data stops matching the app's
 // assumptions, instead of shipping wrong plans.
 import { createRequire } from 'node:module'
@@ -12,6 +14,7 @@ const gdbVersion = require('genshin-db/package.json').version
 const ENKA_CHARACTERS =
   'https://raw.githubusercontent.com/EnkaNetwork/API-docs/master/store/characters.json'
 const CACHE = new URL('../.cache/enka-characters.json', import.meta.url)
+const YATTA = (key) => `https://gi.yatta.moe/api/v2/en/avatar/${key}`
 const OUT = new URL('../src/data/game-data.json', import.meta.url)
 
 // Must match LEVEL_COST in src/lib/game.ts: book cost to go from L to L+1.
@@ -23,19 +26,21 @@ const TIER_BY_RARITY = { 2: 'teachings', 3: 'guide', 4: 'philosophies' }
 const DAY = { Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 }
 const TALENT_BOOK = 'Character Talent Material'
 
-async function enkaCharacters() {
+/** Fetch JSON and keep a copy in .cache, so the build still runs offline. */
+async function cachedJson(url, cache) {
   try {
-    const res = await fetch(ENKA_CHARACTERS, { headers: { 'User-Agent': 'genshin-planner-build' } })
+    const res = await fetch(url, { headers: { 'User-Agent': 'genshin-planner-build' } })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const text = await res.text()
-    await mkdir(new URL('.', CACHE), { recursive: true })
-    await writeFile(CACHE, text)
+    await mkdir(new URL('.', cache), { recursive: true })
+    await writeFile(cache, text)
     return JSON.parse(text)
   } catch (err) {
-    console.warn(`Enka characters.json unreachable (${err.message}); using cached copy.`)
-    return JSON.parse(await readFile(CACHE, 'utf8'))
+    console.warn(`${url} unreachable (${err.message}); using cached copy.`)
+    return JSON.parse(await readFile(cache, 'utf8'))
   }
 }
+const enkaCharacters = () => cachedJson(ENKA_CHARACTERS, CACHE)
 
 const fail = (msg) => {
   throw new Error(`game data check failed: ${msg}`)
@@ -49,6 +54,8 @@ const materials = {}
 const MORA = 202
 const CROWN = 104319 // Crown of Insight: rarity 5 like weekly boss drops, but not one
 let talentMora = null
+/** Talent book item id -> its series and tier, filled as series are found. */
+const bookById = {}
 
 /** Remember a material's names and icon once; the app looks items up by id. */
 function material(id, nameEn) {
@@ -65,7 +72,7 @@ for (const name of g.characters('names', { matchCategories: true })) {
   const id = String(en?.id ?? '')
   const enkaEntry = enka[id]
   if (!en || !talents?.costs) {
-    skipped.push(name) // Travelers: one talent set per element, not modelled yet.
+    skipped.push(name) // Travelers are added below from Yatta; Manekin(a) have no talent data.
     continue
   }
 
@@ -86,6 +93,7 @@ for (const name of g.characters('names', { matchCategories: true })) {
       fail(`${name} ${lvl}: ${book.i.count} ${tier}, app expects ${wantCount} ${wantTier}`)
     }
     books[tier] = book.m
+    bookById[book.m.id] = { tier }
     talentItems[from - 1] = items
       .filter((x) => x.id !== MORA && x.id !== book.i.id)
       .map((x) => {
@@ -118,6 +126,7 @@ for (const name of g.characters('names', { matchCategories: true })) {
     }
     series[slug] = { days, name: { en: label('English'), fr: label('French') }, tiers }
   }
+  for (const m of Object.values(books)) bookById[m.id].series = slug
 
   // Mora per talent level-up (index L-1 for L -> L+1): the same for every
   // character, so the app keeps one table and this checks it holds.
@@ -154,6 +163,64 @@ for (const name of g.characters('names', { matchCategories: true })) {
     talentItems,
   }
 }
+
+// Travelers: one data entry per element, keyed by Enka's avatar id plus skill
+// depot (the showcase sends both). Ascension is the same for every element.
+const ELEMENT = { Wind: 'anemo', Rock: 'geo', Electric: 'electro', Grass: 'dendro', Water: 'hydro', Fire: 'pyro', Ice: 'cryo' }
+const TRAVELERS = { 10000005: 'Aether', 10000007: 'Lumine' }
+for (const [key, entry] of Object.entries(enka)) {
+  const [avatarId, depot] = key.split('-')
+  const who = TRAVELERS[avatarId]
+  if (!who || !depot || entry.Element === 'None') continue
+  const element = ELEMENT[entry.Element]
+  if (!element) fail(`${key}: unknown element ${entry.Element}`)
+  const y = (await cachedJson(YATTA(`${avatarId}-${element}`), new URL(`../.cache/yatta-${avatarId}-${element}.json`, import.meta.url))).data
+  if (!y?.talent) fail(`${key}: no Yatta talent data`)
+  // Yatta lists combat talents with promote tables (normal, skill, burst, in that order).
+  const combat = Object.values(y.talent).filter((t) => t.promote?.['2'])
+  if (combat.length !== 3) fail(`${key}: ${combat.length} combat talents`)
+  const talentPlan = combat.map((t) => {
+    const plan = { series: [], items: [] }
+    for (let from = 1; from <= 9; from++) {
+      const p = t.promote[String(from + 1)]
+      if (!p || p.coinCost !== talentMora[from - 1]) fail(`${key} ${t.name} lvl${from + 1} mora ${p?.coinCost}`)
+      const entries = Object.entries(p.costItems).map(([id, n]) => [Number(id), n])
+      const bookEntry = entries.find(([id]) => bookById[id])
+      if (!bookEntry) fail(`${key} ${t.name} lvl${from + 1}: no known talent book`)
+      const book = bookById[bookEntry[0]]
+      const [wantTier, wantCount] = EXPECTED_COST[from]
+      if (book.tier !== wantTier || bookEntry[1] !== wantCount) fail(`${key} ${t.name} lvl${from + 1}: ${bookEntry[1]} ${book.tier}`)
+      plan.series.push(book.series)
+      plan.items.push(entries.filter(([id]) => id !== bookEntry[0]).map(([id, n]) => {
+        material(id, y.items[id]?.name)
+        if (materials[id].rarity === 5 && id !== CROWN) materials[id].weekly = true
+        return [id, n]
+      }))
+    }
+    return plan
+  })
+  const base = g.characters(who)
+  if (!base?.costs) fail(`${who} has no ascension costs`)
+  const ascension = []
+  for (let phase = 1; phase <= 6; phase++) {
+    const items = base.costs[`ascend${phase}`]
+    ascension.push({
+      mora: items.find((x) => x.id === MORA)?.count ?? 0,
+      items: items.filter((x) => x.id !== MORA).map((x) => (material(x.id, x.name), [x.id, x.count])),
+    })
+  }
+  characters[key] = {
+    name: { en: base.name, fr: g.characters(who, { resultLanguage: 'French' }).name },
+    element,
+    series: talentPlan[1].series[0],
+    icon: base.images.filename_icon,
+    skillOrder: entry.SkillOrder ?? null,
+    ascension,
+    talentItems: talentPlan[1].items,
+    talentPlan,
+  }
+}
+skipped.splice(0, skipped.length, ...skipped.filter((n) => !Object.values(TRAVELERS).includes(n)))
 
 if (Object.keys(characters).length < 80) fail(`only ${Object.keys(characters).length} characters`)
 const elements = new Set(Object.values(characters).map((c) => c.element))

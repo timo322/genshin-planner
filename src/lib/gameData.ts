@@ -22,6 +22,11 @@ type CharacterData = {
   ascension: AscensionPhase[]
   /** Non-book items per talent level-up, index L-1 for L -> L+1. */
   talentItems: [number, number][][]
+  /**
+   * Travelers only: per talent (normal, skill, burst), the book series and
+   * items of each level-up. Their books rotate through a region's three series.
+   */
+  talentPlan?: { series: BookSeries[]; items: [number, number][][] }[]
 }
 export type MaterialData = {
   name: Named
@@ -45,8 +50,17 @@ export const iconUrl = (icon: string) => `https://enka.network/ui/${icon}.png`
  * of the game's UI assets has every one the data references.
  */
 export const itemIconUrl = (icon: string) => `https://gi.yatta.moe/assets/UI/${icon}.png`
-export const ascensionCost = (characterId: string) => CHARACTERS[characterId].ascension
-export const talentItems = (characterId: string) => CHARACTERS[characterId].talentItems
+export const ascensionCost = (key: string) => CHARACTERS[key].ascension
+
+/** Book series and other items to raise talent `talent` (0..2) from `level` to level + 1. */
+export function talentLevelCost(key: string, talent: number, level: number) {
+  const c = CHARACTERS[key]
+  const own = c.talentPlan?.[talent]
+  return {
+    series: own?.series[level - 1] ?? c.series,
+    items: (own ? own.items : c.talentItems)[level - 1] ?? [],
+  }
+}
 
 export const seriesDays = (s: BookSeries) => SERIES[s].days
 export const seriesName = (s: BookSeries, lang: Lang) => SERIES[s].name[lang]
@@ -56,10 +70,12 @@ export const tierIcon = (s: BookSeries, tier: Tier) => itemIconUrl(SERIES[s].tie
 export const TIER_RARITY: Record<Tier, number> = { teachings: 2, guide: 3, philosophies: 4 }
 
 export type Character = {
+  /** Enka avatar id: what targets and the stock are keyed by. */
   id: string
+  /** Key into the game data: the avatar id, plus the skill depot for Travelers. */
+  key: string
   name: Named
   element: Element
-  series: BookSeries
   level: number
   /** Ascension phase, 0..6. */
   ascension: number
@@ -71,6 +87,8 @@ export type Character = {
 /** One showcase entry as returned by the /api/showcase proxy. */
 export type ShowcaseCharacter = {
   id: number
+  /** Skill depot: tells a Traveler's element apart. */
+  depot?: number
   level: number
   ascension: number
   skills: Record<string, number>
@@ -79,11 +97,13 @@ export type ShowcaseCharacter = {
 export type Showcase = { uid: string; nickname: string; characters: ShowcaseCharacter[] }
 
 /**
- * Null when the character is not in the generated data: Travelers (one talent
- * set per element) or a release newer than the last `npm run data`.
+ * Null when the character is not in the generated data: a release newer than
+ * the last `npm run data`, or a Traveler whose element the data lacks.
  */
 export function toCharacter(entry: ShowcaseCharacter): Character | null {
-  const info = CHARACTERS[String(entry.id)]
+  const depotKey = `${entry.id}-${entry.depot}`
+  const key = entry.depot !== undefined && CHARACTERS[depotKey] ? depotKey : String(entry.id)
+  const info = CHARACTERS[key]
   if (!info) return null
   // Enka's skill order is [normal, skill, burst]; without it, ascending skill
   // ids match that order for almost every character.
@@ -92,9 +112,9 @@ export function toCharacter(entry: ShowcaseCharacter): Character | null {
   while (levels.length < 3) levels.push(1)
   return {
     id: String(entry.id),
+    key,
     name: info.name,
     element: info.element,
-    series: info.series,
     level: entry.level,
     ascension: Math.max(0, Math.min(6, entry.ascension)),
     talents: levels as [number, number, number],

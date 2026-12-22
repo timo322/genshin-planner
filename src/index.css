@@ -365,6 +365,8 @@ button.pill:active { transform: scale(.97); }
   margin: 8px 0 2px; color: var(--ink-3); font-size: .75rem; font-weight: 800;
   letter-spacing: .06em; text-transform: uppercase;
 }
+.card__series { margin-top: 6px; color: var(--ink-3); font-size: .78rem; font-weight: 800; }
+.card__series:first-child { margin-top: 0; }
 .card__section span { margin-left: 6px; letter-spacing: 0; text-transform: none; font-weight: 700; }
 .mat { min-height: 40px; }
 .mat__icon {

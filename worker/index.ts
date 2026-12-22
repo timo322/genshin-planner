@@ -13,6 +13,8 @@ const MIN_TTL = 60
 /** What the app consumes: one entry per showcased character. */
 export type ShowcaseCharacter = {
   id: number
+  /** Skill depot: tells a Traveler's element apart. */
+  depot: number
   level: number
   ascension: number
   /** Talent levels keyed by Enka skill id, before constellation bonuses. */
@@ -82,6 +84,7 @@ app.get('/api/showcase/:uid', async (c) => {
     nickname: raw.playerInfo?.nickname ?? '',
     characters: avatars.map((a) => ({
       id: a.avatarId,
+      depot: a.skillDepotId,
       level: Number(a.propMap?.['4001']?.val ?? 1),
       ascension: Number(a.propMap?.['1002']?.val ?? 0),
       skills: a.skillLevelMap ?? {},
