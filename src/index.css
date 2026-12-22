@@ -666,11 +666,24 @@ button.pill:active { transform: scale(.97); }
 .tcg__rule { position: relative; width: 70%; height: 1px; margin-bottom: 8px; background: linear-gradient(90deg, transparent, var(--m1), transparent); }
 .tcg__rule i { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; translate: -50% -50%; rotate: 45deg; background: var(--m3); box-shadow: 0 0 8px var(--glow); }
 @keyframes tcg-in { from { opacity: 0; translate: 0 24px; scale: .96; } }
+/* WebGL card (ProfileCard): the canvas overhangs the DOM card by --mx/--my so
+   particles and the tilted edge are not clipped; the DOM card stays in the
+   accessibility tree and simply stops painting once the canvas is live. */
+body { overflow-x: clip; }
+.card3d { position: relative; width: 100%; }
+.card3d__gl {
+  position: absolute; pointer-events: none; z-index: 1;
+  left: calc(var(--mx) * -100%); top: calc(var(--my) * -100%);
+  width: calc((1 + 2 * var(--mx)) * 100%); height: calc((1 + 2 * var(--my)) * 100%);
+  opacity: 0; transition: opacity 450ms var(--ease-out);
+}
+.card3d[data-3d='on'] .card3d__gl { opacity: 1; }
+.card3d[data-3d='on'] .tcg { opacity: 0; transition: opacity 450ms var(--ease-out); animation: none; box-shadow: none; }
 @keyframes tcg-sweep { 0% { background-position: 150% 0; } 60%, 100% { background-position: -50% 0; } }
 
 @media (max-width: 760px) {
   .profile__grid { grid-template-columns: minmax(0, 1fr); justify-items: center; }
-  .tcg { max-width: 340px; }
+  .card3d { max-width: 340px; }
   .profile__info { padding-top: 0; width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {

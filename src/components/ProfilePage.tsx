@@ -4,7 +4,7 @@ import { characterSummary, profileOf } from '../lib/gameData'
 import { goBack, ROSTER_PATH } from '../lib/route'
 import type { Plan } from '../plan'
 import { GuideSections } from './GuideSections'
-import { RarityCard } from './RarityCard'
+import { ProfileCard } from './ProfileCard'
 
 type Props = { charKey: string; plan: Plan | undefined; t: Dict }
 
@@ -56,7 +56,7 @@ export function ProfilePage({ charKey, plan, t }: Props) {
     <article className={`profile el-${c.element}`}>
       <BackLink t={t} />
       <div className="profile__grid">
-        <RarityCard name={name} title={title} element={c.element} rarity={profile.rarity}
+        <ProfileCard name={name} title={title} element={c.element} rarity={profile.rarity}
           splashUrl={profile.splashUrl} iconUrl={c.iconUrl} t={t} />
         <div className="profile__info">
           <p className={`profile__kicker profile__kicker--r${profile.rarity}`}>
