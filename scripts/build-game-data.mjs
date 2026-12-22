@@ -52,6 +52,8 @@ const enka = await enkaCharacters()
 const series = {}
 const characters = {}
 const skipped = []
+/** genshin-db name per character key, for the per-character profile files. */
+const gdbNames = new Map()
 const materials = {}
 const MORA = 202
 const CROWN = 104319 // Crown of Insight: rarity 5 like weekly boss drops, but not one
@@ -168,6 +170,7 @@ for (const name of g.characters('names', { matchCategories: true })) {
   }
 
   const fr = g.characters(name, { resultLanguage: 'French' })
+  gdbNames.set(String(id), name)
   characters[id] = {
     name: { en: en.name, fr: fr.name },
     element: en.elementType.replace('ELEMENT_', '').toLowerCase(),
@@ -228,6 +231,7 @@ for (const [key, entry] of Object.entries(enka)) {
       items: items.filter((x) => x.id !== MORA).map((x) => (material(x.id, x.name), [x.id, x.count])),
     })
   }
+  gdbNames.set(key, `Traveler (${element[0].toUpperCase()}${element.slice(1)})`)
   characters[key] = {
     name: { en: base.name, fr: g.characters(who, { resultLanguage: 'French' }).name },
     element,
@@ -328,3 +332,39 @@ console.log(
   `game-data.json: ${Object.keys(characters).length} characters, ${Object.keys(weapons).length} weapons, ${Object.keys(series).length} book series, ${Object.keys(materials).length} materials.` +
     (skipped.length ? ` Skipped: ${skipped.join(', ')}.` : ''),
 )
+
+// Profile page data, one lazily loaded file per character (constellations and
+// combat talent names), plus every weapon's passive for the signature weapon.
+const OUT_PROFILES = new URL('../src/data/profiles/', import.meta.url)
+const OUT_WEAPON_FX = new URL('../src/data/weapon-effects.json', import.meta.url)
+const both = (name, kind) => {
+  const en = g[kind](name), fr = g[kind](name, { resultLanguage: 'French' })
+  if (!en) fail(`${name}: no ${kind}`)
+  return (pick) => ({ en: pick(en), fr: pick(fr ?? en) || pick(en) })
+}
+await mkdir(OUT_PROFILES, { recursive: true })
+for (const key of Object.keys(characters)) {
+  const name = gdbNames.get(key)
+  if (!name) fail(`${key}: no genshin-db name`)
+  const cons = both(name, 'constellations')
+  const tal = both(name, 'talents')
+  const enCons = g.constellations(name)
+  const profile = {
+    talents: ['combat1', 'combat2', 'combat3'].map((k) => tal((t) => t[k]?.name)),
+    constellations: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].map((c) => ({
+      name: cons((x) => x[c]?.name),
+      text: cons((x) => x[c]?.description),
+      icon: enCons.images?.[`filename_${c}`] ?? null,
+    })),
+  }
+  if (profile.constellations.some((c) => !c.name.en || !c.text.en)) fail(`${key}: incomplete constellations`)
+  await writeFile(new URL(`${key}.json`, OUT_PROFILES), JSON.stringify(profile) + '\n')
+}
+const weaponFx = {}
+for (const name of g.weapons('names', { matchCategories: true })) {
+  const en = g.weapons(name), fr = g.weapons(name, { resultLanguage: 'French' })
+  if (!en?.r1?.description || !weapons[en.id]) continue
+  weaponFx[en.id] = { name: { en: en.effectName, fr: fr?.effectName || en.effectName }, text: { en: en.r1.description, fr: fr?.r1?.description || en.r1.description } }
+}
+await writeFile(OUT_WEAPON_FX, JSON.stringify(weaponFx) + '\n')
+console.log(`profiles: ${Object.keys(characters).length} files, weapon effects: ${Object.keys(weaponFx).length}.`)

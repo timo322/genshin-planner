@@ -1,0 +1,169 @@
+import { useEffect, useState } from 'react'
+import type { Dict } from '../i18n'
+import { characterSummary, weaponSummary } from '../lib/gameData'
+import { loadProfileData, plainText, type ComboStep, type Guide, type Impact, type ProfileData } from '../lib/guide'
+import { onLinkClick, profilePath } from '../lib/route'
+
+type Loaded = Awaited<ReturnType<typeof loadProfileData>>
+const uiIcon = (icon: string) => `https://gi.yatta.moe/assets/UI/${icon}.png`
+
+/** Part 2 of the profile: how the character plays, loaded on demand. */
+export function GuideSections({ charKey, t }: { charKey: string; t: Dict }) {
+  const [data, setData] = useState<{ key: string; value: Loaded } | null>(null)
+  useEffect(() => {
+    let live = true
+    loadProfileData(charKey).then((value) => { if (live) setData({ key: charKey, value }) })
+    return () => { live = false }
+  }, [charKey])
+  if (!data || data.key !== charKey) return <p className="guide__loading" aria-busy="true">{t.guide.loading}</p>
+  const { profile, guide, effects } = data.value
+  const L = t.lang
+  return (
+    <div className="guide">
+      {guide ? (
+        <>
+          <Section title={t.guide.dps} lead={guide.role[L]}>
+            <ul className="guide__points">{guide.dps.map((d, i) => <li key={i}>{d[L]}</li>)}</ul>
+          </Section>
+          <Section title={t.guide.combo}>
+            <Combo steps={guide.combo.steps} talents={profile?.talents} t={t} />
+            <p className="guide__note">{guide.combo.note[L]}</p>
+          </Section>
+          <Section title={t.guide.teams}>
+            <ul className="teams">{guide.teams.map((team, i) => (
+              <li key={i} className="team">
+                <h4>{team.name[L]}</h4>
+                <ul className="team__members">{team.members.map((k) => <Member key={k} charKey={k} self={k === charKey} t={t} />)}</ul>
+                <p>{team.note[L]}</p>
+              </li>
+            ))}</ul>
+          </Section>
+        </>
+      ) : <p className="guide__pending">{t.guide.pending}</p>}
+
+      {profile && <Constellations profile={profile} guide={guide} t={t} />}
+
+      {guide && (
+        <Section title={t.guide.weapons}>
+          <ul className="gweapons">{guide.weapons.map((w) => {
+            const info = weaponSummary(w.id)
+            const fx = effects[w.id]
+            if (!info) return null
+            return (
+              <li key={w.id} className={`gweapon${w.signature ? ' gweapon--sig' : ''}`}>
+                <img src={info.iconUrl} alt="" width={56} height={56} loading="lazy" decoding="async" className={`r${info.rarity}`} />
+                <div>
+                  <p className="gweapon__head">
+                    <b>{info.name[L]}</b>
+                    <span className="gweapon__stars" aria-label={t.profile.stars(info.rarity)}>{'★'.repeat(info.rarity)}</span>
+                    {w.signature && <span className="tag tag--sig">{t.guide.signature}</span>}
+                    <ImpactTag impact={w.impact} t={t} />
+                    {w.gain && <Gain gain={w.gain} guide={guide} />}
+                  </p>
+                  <p>{w.note[L]}</p>
+                  {fx && <details className="gweapon__fx"><summary>{fx.name[L]}</summary><p>{plainText(fx.text[L])}</p></details>}
+                </div>
+              </li>
+            )
+          })}</ul>
+        </Section>
+      )}
+
+      {guide && (
+        <p className="guide__sources">
+          {t.guide.sources(guide.version)}{' '}
+          {guide.sources.map((s, i) => <span key={s.url}>{i > 0 && ' · '}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a></span>)}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function Section({ title, lead, children }: { title: string; lead?: string; children: React.ReactNode }) {
+  return (
+    <section className="guide__section">
+      <h2>{title}</h2>
+      {lead && <p className="guide__lead">{lead}</p>}
+      {children}
+    </section>
+  )
+}
+
+function ImpactTag({ impact, t }: { impact: Impact; t: Dict }) {
+  return <span className={`tag tag--impact tag--${impact}`}>{t.guide.impact[impact]}</span>
+}
+
+function Gain({ gain, guide }: { gain: NonNullable<Guide['weapons'][number]['gain']>; guide: Guide }) {
+  const src = guide.sources[gain.source]
+  return <a className="tag tag--gain" href={src?.url} target="_blank" rel="noopener noreferrer" title={src?.label}>{gain.value}</a>
+}
+
+function Member({ charKey, self, t }: { charKey: string; self: boolean; t: Dict }) {
+  const c = characterSummary(charKey)
+  if (!c) return null
+  const name = c.name[t.lang]
+  const face = <><img src={c.iconUrl} alt="" width={56} height={56} loading="lazy" decoding="async" /><span>{name}</span></>
+  return (
+    <li className={`member el-${c.element} r${c.rarity}${self ? ' member--self' : ''}`}>
+      {self ? <span className="member__face">{face}</span>
+        : <a className="member__face" href={profilePath(charKey)} onClick={onLinkClick} aria-label={t.profile.open(name)}>{face}</a>}
+    </li>
+  )
+}
+
+function Combo({ steps, talents, t }: { steps: ComboStep[]; talents?: ProfileData['talents']; t: Dict }) {
+  const label = (s: ComboStep) => {
+    const base = t.guide.keys[s.key]
+    if (s.key === 'N') return `${base} ×${s.count ?? 1}`
+    if (s.count && s.count > 1) return `${base} ×${s.count}`
+    return base
+  }
+  const talentName = (s: ComboStep) =>
+    s.key === 'E' || s.key === 'hold-E' ? talents?.[1]?.[t.lang] : s.key === 'Q' ? talents?.[2]?.[t.lang] : undefined
+  return (
+    <ol className="combo" style={{ '--steps': steps.length } as React.CSSProperties} aria-label={t.guide.combo}>
+      {steps.map((s, i) => {
+        const swap = s.key === 'swap' && s.to ? characterSummary(s.to) : null
+        return (
+          <li key={i} className={`combo__step combo__step--${s.key}`} style={{ '--i': i } as React.CSSProperties}>
+            <kbd>{s.key === 'hold-E' ? 'E' : s.key === 'swap' ? '⇄' : s.key === 'N' || s.key === 'CA' ? '⚔' : s.key === 'Q' ? 'Q' : '•'}</kbd>
+            <span className="combo__label">{swap ? `${t.guide.keys.swap} · ${swap.name[t.lang]}` : label(s)}</span>
+            {talentName(s) && <small>{talentName(s)}</small>}
+            {s.note && <small className="combo__note">{s.note[t.lang]}</small>}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+function Constellations({ profile, guide, t }: { profile: ProfileData; guide: Guide | null; t: Dict }) {
+  const L = t.lang
+  return (
+    <Section title={t.guide.constellations}>
+      <ol className="cons">{profile.constellations.map((c, i) => {
+        const g = guide?.constellations.find((x) => x.c === i + 1)
+        return (
+          <li key={i} className={`con${g ? ` con--${g.impact}` : ''}`}>
+            <span className="con__badge">
+              {c.icon && <img src={uiIcon(c.icon)} alt="" width={44} height={44} loading="lazy" decoding="async" />}
+              <b>C{i + 1}</b>
+            </span>
+            <div>
+              <p className="con__head">
+                <b>{c.name[L]}</b>
+                {g && <ImpactTag impact={g.impact} t={t} />}
+                {g?.gain && guide && <Gain gain={g.gain} guide={guide} />}
+              </p>
+              {g && <p>{g.note[L]}</p>}
+              <details className="con__text" open={!g}>
+                <summary>{t.guide.gameText}</summary>
+                <p>{plainText(c.text[L])}</p>
+              </details>
+            </div>
+          </li>
+        )
+      })}</ol>
+    </Section>
+  )
+}

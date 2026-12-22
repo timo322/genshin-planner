@@ -8,7 +8,7 @@ import type { Lang } from '../i18n'
 export type Tier = 'teachings' | 'guide' | 'philosophies'
 export type Element = 'pyro' | 'hydro' | 'anemo' | 'electro' | 'dendro' | 'cryo' | 'geo'
 export type BookSeries = string
-type Named = Record<Lang, string>
+export type Named = Record<Lang, string>
 
 type SeriesData = { days: number[]; name: Named; tiers: Record<Tier, Named & { icon: string }> }
 type AscensionPhase = { mora: number; items: [number, number][] }
@@ -97,6 +97,18 @@ export type Profile = {
   title?: Named
   region?: Named
 }
+/** Name, element and portrait of any character in the data (team members on a profile). */
+export function characterSummary(key: string): { name: Named; element: Element; iconUrl: string; rarity: 4 | 5 } | null {
+  const c = CHARACTERS[key]
+  return c ? { name: c.name, element: c.element, iconUrl: iconUrl(c.icon), rarity: c.rarity } : null
+}
+
+/** Any weapon by id, once weaponsReady has resolved. */
+export function weaponSummary(id: number): { name: Named; rarity: number; iconUrl: string } | null {
+  const w = WEAPONS[id]
+  return w ? { name: w.name, rarity: w.rarity, iconUrl: iconUrl(w.icon) } : null
+}
+
 /** What the profile page shows beyond the plan; null for a key the data lacks. */
 export function profileOf(key: string): Profile | null {
   const c = CHARACTERS[key]

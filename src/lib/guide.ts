@@ -1,0 +1,57 @@
+// Hand-written character guides (src/data/guides/<key>.json) and the generated
+// profile data (src/data/profiles/<key>.json). Both load on the profile page only.
+import { weaponsReady, type Named } from './gameData'
+
+/** One input of a rotation. N is a normal-attack string (count = hits). */
+export type ComboKey = 'E' | 'hold-E' | 'Q' | 'N' | 'CA' | 'plunge' | 'jump' | 'dash' | 'swap' | 'wait'
+export type ComboStep = {
+  key: ComboKey
+  /** Hits for N, repeats for CA or plunge. */
+  count?: number
+  /** Swap target (character key), shown as its portrait. */
+  to?: string
+  note?: Named
+}
+/** How much a constellation or weapon changes the character's damage. */
+export type Impact = 'low' | 'mid' | 'high' | 'key'
+
+export type Guide = {
+  /** Game version the guide was checked against. */
+  version: string
+  role: Named
+  /** How the character deals damage, in a few short points. */
+  dps: Named[]
+  teams: { name: Named; members: string[]; note: Named }[]
+  combo: { steps: ComboStep[]; note: Named }
+  constellations: { c: 1 | 2 | 3 | 4 | 5 | 6; impact: Impact; note: Named; gain?: Gain }[]
+  weapons: { id: number; signature?: boolean; impact: Impact; note: Named; gain?: Gain }[]
+  sources: { label: string; url: string }[]
+}
+/** A figure quoted from a source, never computed here. */
+export type Gain = { value: string; source: number }
+
+export type ProfileData = {
+  talents: Named[]
+  constellations: { name: Named; text: Named; icon: string | null }[]
+}
+
+const guides = import.meta.glob<Guide>('../data/guides/*.json', { import: 'default' })
+const profiles = import.meta.glob<ProfileData>('../data/profiles/*.json', { import: 'default' })
+const weaponFx = () => import('../data/weapon-effects.json').then((m) => m.default as Record<string, { name: Named; text: Named }>)
+
+const file = (dir: string, key: string) => `../data/${dir}/${key}.json`
+
+export async function loadProfileData(key: string) {
+  const [profile, guide, effects] = await Promise.all([
+    profiles[file('profiles', key)]?.() ?? null,
+    guides[file('guides', key)]?.() ?? null,
+    weaponFx(),
+    weaponsReady,
+  ])
+  return { profile, guide, effects }
+}
+
+export const hasGuide = (key: string) => file('guides', key) in guides
+
+/** Game text carries Unity rich-text tags; keep the words, drop the markup. */
+export const plainText = (s: string) => s.replace(/<[^>]+>/g, '').replace(/\\n/g, '\n')

@@ -3,6 +3,7 @@ import type { Dict } from '../i18n'
 import { profileOf } from '../lib/gameData'
 import { goToday } from '../lib/route'
 import type { Plan } from '../plan'
+import { GuideSections } from './GuideSections'
 import { RarityCard } from './RarityCard'
 
 type Props = { plan: Plan | undefined; t: Dict }
@@ -102,6 +103,7 @@ export function ProfilePage({ plan, t }: Props) {
           </div>
         </div>
       </div>
+      <GuideSections charKey={c.key} t={t} />
     </article>
   )
 }
