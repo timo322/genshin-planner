@@ -23,8 +23,8 @@ export type Guide = {
   dps: Named[]
   teams: { name: Named; members: string[]; note: Named }[]
   combo: { steps: ComboStep[]; note: Named }
-  constellations: { c: 1 | 2 | 3 | 4 | 5 | 6; impact: Impact; note: Named; gain?: Gain }[]
-  weapons: { id: number; signature?: boolean; impact: Impact; note: Named; gain?: Gain }[]
+  constellations: { c: 1 | 2 | 3 | 4 | 5 | 6; impact: Impact; note?: Named; gain?: Gain }[]
+  weapons: { id: number; signature?: boolean; impact: Impact; note?: Named; gain?: Gain }[]
   sources: { label: string; url: string }[]
 }
 /** A figure quoted from a source, never computed here. */

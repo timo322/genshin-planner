@@ -13,7 +13,7 @@ describe.each(guides)('guide %s', (key, g) => {
   it('belongs to a known character', () => expect(characters[key]).toBeDefined())
   it('has every text in both languages', () => {
     const texts = [g.role, ...g.dps, g.combo.note, ...g.teams.flatMap((t) => [t.name, t.note]),
-      ...g.constellations.map((c) => c.note), ...g.weapons.map((w) => w.note),
+      ...[...g.constellations, ...g.weapons].flatMap((x) => (x.note ? [x.note] : [])),
       ...g.combo.steps.flatMap((s) => (s.note ? [s.note] : []))]
     for (const n of texts) expect(named(n), JSON.stringify(n)).toBe(true)
   })

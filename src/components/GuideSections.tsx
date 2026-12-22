@@ -60,8 +60,8 @@ export function GuideSections({ charKey, t }: { charKey: string; t: Dict }) {
                     <ImpactTag impact={w.impact} t={t} />
                     {w.gain && <Gain gain={w.gain} guide={guide} />}
                   </p>
-                  <p>{w.note[L]}</p>
-                  {fx && <details className="gweapon__fx"><summary>{fx.name[L]}</summary><p>{plainText(fx.text[L])}</p></details>}
+                  {w.note && <p>{w.note[L]}</p>}
+                  {fx && <details className="gweapon__fx" open={!w.note}><summary>{fx.name[L]}</summary><p>{plainText(fx.text[L])}</p></details>}
                 </div>
               </li>
             )
@@ -111,6 +111,10 @@ function Member({ charKey, self, t }: { charKey: string; self: boolean; t: Dict 
   )
 }
 
+const GLYPH: Record<ComboStep['key'], string> = {
+  E: 'E', 'hold-E': 'E', Q: 'Q', N: '⚔', CA: '⚔', plunge: '↓', jump: '↑', dash: '»', swap: '⇄', wait: '…',
+}
+
 function Combo({ steps, talents, t }: { steps: ComboStep[]; talents?: ProfileData['talents']; t: Dict }) {
   const label = (s: ComboStep) => {
     const base = t.guide.keys[s.key]
@@ -126,7 +130,7 @@ function Combo({ steps, talents, t }: { steps: ComboStep[]; talents?: ProfileDat
         const swap = s.key === 'swap' && s.to ? characterSummary(s.to) : null
         return (
           <li key={i} className={`combo__step combo__step--${s.key}`} style={{ '--i': i } as React.CSSProperties}>
-            <kbd>{s.key === 'hold-E' ? 'E' : s.key === 'swap' ? '⇄' : s.key === 'N' || s.key === 'CA' ? '⚔' : s.key === 'Q' ? 'Q' : '•'}</kbd>
+            <kbd aria-hidden="true">{GLYPH[s.key]}</kbd>
             <span className="combo__label">{swap ? `${t.guide.keys.swap} · ${swap.name[t.lang]}` : label(s)}</span>
             {talentName(s) && <small>{talentName(s)}</small>}
             {s.note && <small className="combo__note">{s.note[t.lang]}</small>}
@@ -155,8 +159,8 @@ function Constellations({ profile, guide, t }: { profile: ProfileData; guide: Gu
                 {g && <ImpactTag impact={g.impact} t={t} />}
                 {g?.gain && guide && <Gain gain={g.gain} guide={guide} />}
               </p>
-              {g && <p>{g.note[L]}</p>}
-              <details className="con__text" open={!g}>
+              {g?.note && <p>{g.note[L]}</p>}
+              <details className="con__text" open={!g?.note}>
                 <summary>{t.guide.gameText}</summary>
                 <p>{plainText(c.text[L])}</p>
               </details>

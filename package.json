@@ -11,7 +11,8 @@
     "data": "node scripts/build-game-data.mjs",
     "deploy": "npm run build && wrangler deploy",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "guides": "node scripts/build-guides.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
