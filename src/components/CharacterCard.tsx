@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Dict } from '../i18n'
 import { TIERS, type Tier } from '../lib/game'
-import { seriesName } from '../lib/gameData'
+import { TIER_RARITY, seriesName, tierIcon, tierName } from '../lib/gameData'
 import { materialKey, stockKey, type Plan, type TargetLevels } from '../plan'
 import { TargetDialog } from './TargetDialog'
 import { MaterialRow } from './MaterialRow'
@@ -41,11 +41,11 @@ export function CharacterCard({ plan, rank, index, t, dayName, onAdd, customTarg
     setFloats((f) => [...f, { id: Date.now() + Math.random(), n }])
   }
 
-  const ascMissing = plan.ascension.filter((a) => a.owned < a.need).length
+  const matsMissing = plan.materials.filter((a) => a.owned < a.need).length
   const levelLeft = c.level < target.level
   let line: string
   if (plan.done) line = t.done
-  else if (talentsDone) line = plan.ascensionReady ? t.ascReady : t.ascLeft(ascMissing)
+  else if (talentsDone) line = matsMissing > 0 ? t.matsLeft(matsMissing) : t.ascReady
   else if (farmable) line = t.missing(missing[focus], itemName(focus))
   else line = t.backOn(series, plan.reopensIn === 1 ? t.tomorrow : dayName(plan.reopensIn))
 
@@ -95,6 +95,7 @@ export function CharacterCard({ plan, rank, index, t, dayName, onAdd, customTarg
       {farmable && focus && (
         <div className="card__act">
           <p className="card__count">
+            <BookIcon series={c.series} tier={focus} />
             <b><Roll value={owned[focus]} /></b>
             <span>/{need[focus]}</span>
             <small title={t.etaHint}>{t.eta(plan.eta)}</small>
@@ -118,7 +119,8 @@ export function CharacterCard({ plan, rank, index, t, dayName, onAdd, customTarg
           {!talentsDone && <h4 className="card__section">{t.books}</h4>}
           {!talentsDone && <ul>
             {TIERS.filter((tier) => need[tier] > 0 || owned[tier] > 0).map((tier) => (
-              <li key={tier}>
+              <li key={tier} className="mat" title={tierName(c.series, tier, t.lang)}>
+                <BookIcon series={c.series} tier={tier} />
                 <span className="card__tier">{t.tier[tier]}</span>
                 <span className="card__tiercount">
                   <b><Roll value={owned[tier]} /></b>/{need[tier]}
@@ -130,13 +132,14 @@ export function CharacterCard({ plan, rank, index, t, dayName, onAdd, customTarg
               </li>
             ))}
           </ul>}
-          {levelLeft && plan.ascension.length > 0 && (
+          {plan.materials.length > 0 && (
             <>
               <h4 className="card__section">
-                {t.ascension} <span>{t.phase(plan.phase.from, plan.phase.to)}</span>
+                {t.materials}
+                {levelLeft && <span>{t.ascension} {t.phase(plan.phase.from, plan.phase.to)}</span>}
               </h4>
               <ul>
-                {plan.ascension.map((a) => (
+                {plan.materials.map((a) => (
                   <MaterialRow key={a.id} line={a} t={t}
                     onSet={(value) => onAdd(materialKey(a.id), value - a.owned)} />
                 ))}
@@ -152,6 +155,14 @@ export function CharacterCard({ plan, rank, index, t, dayName, onAdd, customTarg
         </details>
       )}
     </article>
+  )
+}
+
+/** Book icon on its rarity colour, so green / blue / purple read at a glance. */
+function BookIcon({ series, tier }: { series: string; tier: Tier }) {
+  return (
+    <img className={`mat__icon r${TIER_RARITY[tier]}`} src={tierIcon(series, tier)} alt=""
+      width={32} height={32} loading="lazy" decoding="async" />
   )
 }
 

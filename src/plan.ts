@@ -1,4 +1,4 @@
-import { TALENT_MORA, ascensionCost, type Character } from './lib/gameData'
+import { TALENT_MORA, ascensionCost, talentItems, type Character } from './lib/gameData'
 import {
   TIERS, bookCost, daysToFinish, daysUntilOpen, deficit, isOpen, toEquivalent,
   type Tier, type TierCounts,
@@ -36,17 +36,28 @@ export type Plan = {
   progress: number
   eta: number
   /** Ascension materials for the phases still ahead, by material id. */
-  ascension: AscensionLine[]
+  ascension: MaterialLine[]
+  /**
+   * Everything to gather besides books: ascension plus talent items (enemy
+   * drops, weekly boss, crown). One line per id, since both draw on one stock.
+   */
+  materials: MaterialLine[]
   /** Phase now and phase the target level requires. */
   phase: { from: number; to: number }
   /** Mora for the remaining ascensions plus talent level-ups (not character EXP). */
   mora: number
-  /** Level target reached, or every ascension material already in stock. */
-  ascensionReady: boolean
   done: boolean
 }
 
-export type AscensionLine = { id: number; need: number; owned: number }
+export type MaterialLine = { id: number; need: number; owned: number }
+
+/** Lines for a need map: owned from stock, each family (shared id prefix) kept together. */
+function materialLines(need: Map<number, number>, stock: Record<string, number>): MaterialLine[] {
+  const families = [...new Set([...need.keys()].map((id) => Math.floor(id / 10)))]
+  return [...need]
+    .map(([id, n]) => ({ id, need: n, owned: stock[materialKey(id)] ?? 0 }))
+    .sort((a, b) => families.indexOf(Math.floor(a.id / 10)) - families.indexOf(Math.floor(b.id / 10)) || a.id - b.id)
+}
 
 /** Level cap of each ascension phase: phase p allows up to PHASE_CAP[p]. */
 const PHASE_CAP = [20, 40, 50, 60, 70, 80, 90]
@@ -80,17 +91,18 @@ export function planFor(
     mora += p.mora
     for (const [id, n] of p.items) ascNeed.set(id, (ascNeed.get(id) ?? 0) + n)
   }
-  // Keep each material family together (gem sliver..gemstone, enemy drop tiers):
-  // tiers of one family share an id prefix, so order families by first appearance.
-  const families = [...new Set([...ascNeed.keys()].map((id) => Math.floor(id / 10)))]
-  const ascension = [...ascNeed]
-    .map(([id, need]) => ({ id, need, owned: stock[materialKey(id)] ?? 0 }))
-    .sort((a, b) => families.indexOf(Math.floor(a.id / 10)) - families.indexOf(Math.floor(b.id / 10)) || a.id - b.id)
+  const ascension = materialLines(ascNeed, stock)
+  const allNeed = new Map(ascNeed)
+  const perLevel = talentItems(character.id)
   for (const [i, lv] of character.talents.entries()) {
-    for (let l = lv; l < target.talents[i]; l++) mora += TALENT_MORA[l - 1] ?? 0
+    for (let l = lv; l < target.talents[i]; l++) {
+      mora += TALENT_MORA[l - 1] ?? 0
+      for (const [id, n] of perLevel[l - 1] ?? []) allNeed.set(id, (allNeed.get(id) ?? 0) + n)
+    }
   }
-  const ascensionReady = levelDone || ascension.every((a) => a.owned >= a.need)
-  const done = missingEq === 0 && levelDone
+  const materials = materialLines(allNeed, stock)
+  // Nothing left to farm: books, level, and every other material in stock.
+  const done = missingEq === 0 && levelDone && materials.every((m) => m.owned >= m.need)
   const focus = [...TIERS].reverse().find((t) => missing[t] > 0) ?? null
   return {
     character,
@@ -104,9 +116,9 @@ export function planFor(
     progress: totalEq === 0 ? 1 : (totalEq - missingEq) / totalEq,
     eta: daysToFinish(missingEq, character.series, weekday),
     ascension,
+    materials,
     phase,
     mora,
-    ascensionReady,
     done,
   }
 }

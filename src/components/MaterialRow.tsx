@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import type { Dict } from '../i18n'
-import { iconUrl, material } from '../lib/gameData'
-import type { AscensionLine } from '../plan'
+import { itemIconUrl, material } from '../lib/gameData'
+import type { MaterialLine } from '../plan'
 
-type Props = { line: AscensionLine; t: Dict; onSet: (owned: number) => void }
+type Props = { line: MaterialLine; t: Dict; onSet: (owned: number) => void }
 
 /**
- * One ascension material: icon, name, and an editable stock count. Counts run
+ * One material (ascension or talent): icon, name, and an editable stock count. Counts run
  * into the dozens (local specialties), so the stock is typed, not stepped.
  */
 export function MaterialRow({ line, t, onSet }: Props) {
@@ -24,8 +24,11 @@ export function MaterialRow({ line, t, onSet }: Props) {
 
   return (
     <li className={`mat${ok ? ' mat--ok' : ''} r${info?.rarity ?? 1}`}>
-      {info && <img className="mat__icon" src={iconUrl(info.icon)} alt="" width={32} height={32} loading="lazy" decoding="async" />}
-      <span className="mat__name">{name}</span>
+      {info && <img className="mat__icon" src={itemIconUrl(info.icon)} alt="" width={32} height={32} loading="lazy" decoding="async" />}
+      <span className="mat__name">
+        {name}
+        {info?.weekly && <span className="mat__tag" title={t.weeklyHint}>{t.weekly}</span>}
+      </span>
       <span className="mat__count">
         <input
           type="number" inputMode="numeric" min={0} max={9999}

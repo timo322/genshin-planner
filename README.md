@@ -16,7 +16,7 @@
 - **Le jour de jeu, pas le jour civil** : reset à 04:00 heure du serveur, serveur déduit de l'UID.
 - **Une carte par perso**, triée : farmable aujourd'hui d'abord, puis par jour de réouverture, terminés en dernier.
 - **Livres de talent** : ce qui manque, avec la fusion 3 → 1 vers le tier supérieur ; boutons +1 / +3 pendant le farm.
-- **Élévation et mora** : gemmes, boss, spécialités locales et butin de monstres pour les phases restantes, mora total.
+- **Matériaux et mora** : pour l'élévation (gemmes, boss, spécialités locales) et les talents (butin de monstres, boss hebdo, couronnes), réunis sur une seule liste quand un objet sert aux deux ; mora total.
 - **Objectif par perso** : niveau et chaque talent séparément (préréglages Jouable / Fort / Max).
 - **Résine** : saisie une fois, l'app compte la recharge et affiche l'heure où elle sera pleine.
 - **Sync entre appareils** (optionnelle) : compte par e-mail sans mot de passe, fonctionne hors ligne.
@@ -50,7 +50,7 @@ Un appareil qui **rejoint** un compte voit ses valeurs passer après celles du c
 
 **Connexion par code ou par lien.** Le lien magique connecte le navigateur où l'e-mail est ouvert ; le code à 6 chiffres connecte l'appareil où on le tape (mail sur PC, app sur téléphone).
 
-**Données du jeu vérifiées au build.** `npm run data` lit genshin-db et le magasin public d'Enka, puis écrit `src/data/game-data.json` (124 persos, 24 séries de livres, 197 matériaux, noms FR/EN). Le script échoue si un coût ou un jour de donjon contredit ce que l'app suppose.
+**Données du jeu vérifiées au build.** `npm run data` lit genshin-db et le magasin public d'Enka, puis écrit `src/data/game-data.json` (124 persos, 24 séries de livres, 241 matériaux, noms FR/EN). Le script échoue si un coût ou un jour de donjon contredit ce que l'app suppose. Les portraits viennent d'Enka, les icônes d'objets de gi.yatta.moe : le magasin d'Enka n'a pas les matériaux récents.
 
 **Mouvement utile.** Compteur qui roule au +1, cartes qui glissent vers leur nouvelle place quand l'ordre change (FLIP, une animation par carte même en cliquant vite), jauge de résine. `prefers-reduced-motion` coupe tout.
 
@@ -83,7 +83,7 @@ Puis ajouter l'URL du Worker dans Supabase → Authentication → URL Configurat
 ## Limites connues
 
 - Voyageur non pris en charge (un jeu de talents par élément).
-- Matériaux de talent hors livres non comptés : butin de monstres, boss hebdo, couronnes. Pas de fusion pour les gemmes.
+- Pas de fusion entre tiers pour les gemmes ni le butin de monstres : chaque tier est compté à part.
 - Le mora des livres d'EXP de personnage n'est pas inclus.
 - Enka ne voit que les 8 persos de la vitrine.
 

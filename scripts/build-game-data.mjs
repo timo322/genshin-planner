@@ -47,6 +47,7 @@ const characters = {}
 const skipped = []
 const materials = {}
 const MORA = 202
+const CROWN = 104319 // Crown of Insight: rarity 5 like weekly boss drops, but not one
 let talentMora = null
 
 /** Remember a material's names and icon once; the app looks items up by id. */
@@ -70,6 +71,9 @@ for (const name of g.characters('names', { matchCategories: true })) {
 
   // The talent book is the day-gated item; find its three tiers in the cost table.
   const books = {}
+  // Non-book talent items per level-up (index L-1 for L -> L+1): enemy drops,
+  // weekly boss drop, Crown of Insight. Same for all three talents.
+  const talentItems = []
   for (const [lvl, items] of Object.entries(talents.costs)) {
     const from = Number(lvl.slice(3)) - 1
     const book = items
@@ -82,7 +86,16 @@ for (const name of g.characters('names', { matchCategories: true })) {
       fail(`${name} ${lvl}: ${book.i.count} ${tier}, app expects ${wantCount} ${wantTier}`)
     }
     books[tier] = book.m
+    talentItems[from - 1] = items
+      .filter((x) => x.id !== MORA && x.id !== book.i.id)
+      .map((x) => {
+        material(x.id, x.name)
+        // Weekly boss drops: the only rarity-5 talent item besides the crown.
+        if (materials[x.id].rarity === 5 && x.id !== CROWN) materials[x.id].weekly = true
+        return [x.id, x.count]
+      })
   }
+  if (talentItems.length !== 9 || talentItems.some((x) => !x?.length)) fail(`${name} talent items incomplete`)
 
   const slug = books.teachings.name.replace(/^Teachings of (the )?/, '').toLowerCase().replace(/\W+/g, '-')
   if (!series[slug]) {
@@ -96,9 +109,11 @@ for (const name of g.characters('names', { matchCategories: true })) {
     }
     const tiers = {}
     for (const [tier, m] of Object.entries(books)) {
+      if (!m.images?.filename_icon) fail(`${m.name} has no icon`)
       tiers[tier] = {
         en: m.name,
         fr: g.materials(m.name, { resultLanguage: 'French' }).name,
+        icon: m.images.filename_icon,
       }
     }
     series[slug] = { days, name: { en: label('English'), fr: label('French') }, tiers }
@@ -136,6 +151,7 @@ for (const name of g.characters('names', { matchCategories: true })) {
     // three talents, so only the displayed order can be off.
     skillOrder: enkaEntry?.SkillOrder ?? null,
     ascension,
+    talentItems,
   }
 }
 

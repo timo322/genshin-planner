@@ -41,10 +41,48 @@ describe('ascension', () => {
     const c = character(KLEE, 70, 4, [9, 9, 9])
     const owned = planFor(c, DEFAULT_TARGET, { [materialKey(100025)]: 40 }, MONDAY)
     expect(owned.ascension.find((a) => a.id === 100025)?.owned).toBe(40)
-    expect(owned.ascensionReady).toBe(false)
+    expect(owned.done).toBe(false)
     const levelled = planFor(character(KLEE, 90, 6, [9, 9, 9]), DEFAULT_TARGET, {}, MONDAY)
     expect(levelled.ascension).toEqual([])
     expect(levelled.done).toBe(true)
+  })
+})
+
+describe('talent materials', () => {
+  const SCROLLS = [112008, 112009, 112010] // Divining, Sealed, Forbidden Curse
+  const RING = 113007 // Ring of Boreas, weekly boss
+  const CROWN = 104319
+  const need = (p: ReturnType<typeof planFor>, id: number) => p.materials.find((m) => m.id === id)?.need ?? 0
+
+  it('Klee talents 1 -> 9 at level 90: enemy drops and weekly boss for all three', () => {
+    const plan = planFor(character(KLEE, 90, 6, [1, 1, 1]), DEFAULT_TARGET, {}, MONDAY)
+    expect(SCROLLS.map((id) => need(plan, id))).toEqual([3 * 6, 3 * (3 + 4 + 6 + 9), 3 * (4 + 6 + 9)])
+    expect(need(plan, RING)).toBe(3 * (1 + 1 + 2))
+    expect(need(plan, CROWN)).toBe(0)
+  })
+
+  it('a crown per talent taken to 10', () => {
+    const plan = planFor(character(KLEE, 90, 6, [9, 9, 1]), { level: 90, talents: [10, 10, 1] }, {}, MONDAY)
+    expect(need(plan, CROWN)).toBe(2)
+    expect(need(plan, RING)).toBe(4)
+  })
+
+  it('adds ascension and talent needs for an item both use, on one line', () => {
+    const c = character(KLEE, 70, 4, [1, 1, 1])
+    const plan = planFor(c, DEFAULT_TARGET, {}, MONDAY)
+    const asc = plan.ascension.find((a) => a.id === 112010)?.need ?? 0
+    expect(asc).toBeGreaterThan(0)
+    expect(need(plan, 112010)).toBe(asc + 3 * (4 + 6 + 9))
+    expect(plan.materials.filter((m) => m.id === 112010)).toHaveLength(1)
+  })
+
+  it('is not done while a talent material is missing, even with every book', () => {
+    const c = character(KLEE, 90, 6, [9, 9, 9])
+    const target = { level: 90, talents: [10, 10, 10] as [number, number, number] }
+    const books = { [stockKey(c, 'philosophies')]: 48 }
+    expect(planFor(c, target, books, MONDAY).done).toBe(false)
+    const all = { ...books, [materialKey(112010)]: 36, [materialKey(RING)]: 6, [materialKey(CROWN)]: 3 }
+    expect(planFor(c, target, all, MONDAY).done).toBe(true)
   })
 })
 

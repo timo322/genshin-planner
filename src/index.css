@@ -296,6 +296,7 @@ button.pill:active { transform: scale(.97); }
 
 .card__act { position: relative; display: flex; align-items: center; gap: 8px; }
 .card__count { flex: 1; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 2px; font-variant-numeric: tabular-nums; }
+.card__count .mat__icon { align-self: center; width: 28px; height: 28px; margin-right: 6px; }
 .card__count b { font-size: 1.2rem; font-weight: 900; }
 .card__count span { color: var(--ink-3); font-weight: 800; }
 .card__count small { flex-basis: 100%; color: var(--ink-3); font-size: .8rem; }
@@ -372,6 +373,11 @@ button.pill:active { transform: scale(.97); }
 }
 .r1 { --rar: #8a8f99; } .r2 { --rar: #4e9a6c; } .r3 { --rar: #4f86c6; } .r4 { --rar: #9a6fd0; } .r5 { --rar: #d49a3a; }
 .mat__name { flex: 1; min-width: 0; color: var(--ink-2); font-size: .9rem; line-height: 1.2; }
+.mat__tag {
+  display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--ink-3);
+  font-size: .68rem; font-weight: 700; letter-spacing: .02em; vertical-align: 1px; white-space: nowrap;
+}
 .mat__count { display: flex; align-items: center; gap: 2px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .mat__count > span { min-width: 4.5ch; }
 .mat__count input {

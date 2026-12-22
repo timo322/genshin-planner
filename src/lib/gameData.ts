@@ -10,7 +10,7 @@ export type Element = 'pyro' | 'hydro' | 'anemo' | 'electro' | 'dendro' | 'cryo'
 export type BookSeries = string
 type Named = Record<Lang, string>
 
-type SeriesData = { days: number[]; name: Named; tiers: Record<Tier, Named> }
+type SeriesData = { days: number[]; name: Named; tiers: Record<Tier, Named & { icon: string }> }
 type AscensionPhase = { mora: number; items: [number, number][] }
 type CharacterData = {
   name: Named
@@ -20,8 +20,16 @@ type CharacterData = {
   skillOrder: number[] | null
   /** Phases 1..6, in order. */
   ascension: AscensionPhase[]
+  /** Non-book items per talent level-up, index L-1 for L -> L+1. */
+  talentItems: [number, number][][]
 }
-export type MaterialData = { name: Named; rarity: number; icon: string }
+export type MaterialData = {
+  name: Named
+  rarity: number
+  icon: string
+  /** Weekly boss drop: limited by the weekly boss runs, not by resin alone. */
+  weekly?: boolean
+}
 
 const SERIES = data.series as Record<BookSeries, SeriesData>
 const CHARACTERS = data.characters as unknown as Record<string, CharacterData>
@@ -30,12 +38,22 @@ const MATERIALS = data.materials as Record<string, MaterialData>
 export const TALENT_MORA: number[] = data.talentMora
 
 export const material = (id: number) => MATERIALS[id]
+/** Character portraits: Enka's UI store, which the showcase already relies on. */
 export const iconUrl = (icon: string) => `https://enka.network/ui/${icon}.png`
+/**
+ * Item icons: Enka's store lacks many recent materials (404), Yatta's mirror
+ * of the game's UI assets has every one the data references.
+ */
+export const itemIconUrl = (icon: string) => `https://gi.yatta.moe/assets/UI/${icon}.png`
 export const ascensionCost = (characterId: string) => CHARACTERS[characterId].ascension
+export const talentItems = (characterId: string) => CHARACTERS[characterId].talentItems
 
 export const seriesDays = (s: BookSeries) => SERIES[s].days
 export const seriesName = (s: BookSeries, lang: Lang) => SERIES[s].name[lang]
 export const tierName = (s: BookSeries, tier: Tier, lang: Lang) => SERIES[s].tiers[tier][lang]
+export const tierIcon = (s: BookSeries, tier: Tier) => itemIconUrl(SERIES[s].tiers[tier].icon)
+/** In-game rarity of each book tier: green, blue, purple. */
+export const TIER_RARITY: Record<Tier, number> = { teachings: 2, guide: 3, philosophies: 4 }
 
 export type Character = {
   id: string
