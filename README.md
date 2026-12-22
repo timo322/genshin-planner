@@ -20,6 +20,9 @@
 - **Objectif par perso** : niveau et chaque talent séparément (préréglages Jouable / Fort / Max).
 - **Résine** : saisie une fois, l'app compte la recharge et affiche l'heure où elle sera pleine.
 - **Sync entre appareils** (optionnelle) : compte par e-mail sans mot de passe, fonctionne hors ligne.
+- **Installable** sur téléphone et ordinateur (PWA) ; s'ouvre hors ligne avec la dernière vitrine et le stock enregistrés.
+- **Voyageur** pris en charge (sauf Cryo), avec ses livres qui changent de série d'un niveau à l'autre.
+- **Données à jour** : une tâche GitHub Actions relance `npm run data` chaque mercredi et ouvre une issue quand quelque chose a changé.
 - **Français et anglais**, sombre, mobile et ordinateur, animations coupées si le système le demande.
 
 ## Architecture
