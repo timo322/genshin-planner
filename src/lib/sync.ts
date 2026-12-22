@@ -210,7 +210,7 @@ export function useSync() {
       window.removeEventListener('online', soon)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [userId, run])
+  }, [supabase, userId, run])
 
   const signIn = useCallback(async (email: string) => {
     const client = await getClient()
