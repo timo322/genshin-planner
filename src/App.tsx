@@ -125,7 +125,7 @@ export default function App() {
         )}
         {sync.enabled && <Account sync={sync} t={t} locale={locale} />}
         <button type="button" className="lang" onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')}
-          aria-label={lang === 'fr' ? 'Switch to English' : 'Passer en français'}>
+          aria-label={lang === 'fr' ? 'EN · Switch to English' : 'FR · Passer en français'}>
           {lang === 'fr' ? 'EN' : 'FR'}
         </button>
       </header>

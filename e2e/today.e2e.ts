@@ -5,8 +5,8 @@ const TUESDAY = new Date('2026-12-22T11:00:00Z')
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(TUESDAY)
-  // Hermetic: no portraits, icons or fonts from third parties (the app falls back).
-  await page.route(/enka\.network|gi\.yatta\.moe|fonts\.(googleapis|gstatic)\.com/, (r) => r.abort())
+  // Hermetic: no portraits or icons from third parties (the app falls back).
+  await page.route(/enka\.network|gi\.yatta\.moe/, (r) => r.abort())
 })
 
 async function openSample(page: Page) {

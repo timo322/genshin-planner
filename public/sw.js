@@ -2,17 +2,17 @@
 // visit), hashed build assets and remote images are cache-first, and the API
 // and Supabase are left to the network: the app keeps its own copy of the
 // showcase and stock in localStorage.
-const VERSION = 'v2'
+const VERSION = 'v3'
 const SHELL = `shell-${VERSION}`
 const ASSETS = `assets-${VERSION}`
 const IMAGES = `images-${VERSION}`
 const MAX_ENTRIES = { [ASSETS]: 60, [IMAGES]: 400 }
-const IMAGE_HOSTS = ['enka.network', 'gi.yatta.moe', 'fonts.googleapis.com', 'fonts.gstatic.com']
+const IMAGE_HOSTS = ['enka.network', 'gi.yatta.moe']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SHELL)
-      .then((c) => c.addAll(['/', '/favicon.svg', '/manifest.webmanifest', '/icon-192.png']))
+      .then((c) => c.addAll(['/', '/favicon.svg', '/manifest.webmanifest', '/icon-192.png', '/fonts/nunito-latin.woff2']))
       .then(() => self.skipWaiting()),
   )
 })

@@ -24,6 +24,21 @@ export function getClient(): Promise<SupabaseClient> | null {
   return clientPromise
 }
 
+/**
+ * Whether supabase-js is worth loading now: a session is stored on this device
+ * (its default `sb-<ref>-auth-token` key), or the page is a sign-in link
+ * return. Otherwise it waits for the account dialog, so visitors who never
+ * sync never download it.
+ */
+function sessionLikely(): boolean {
+  if (/[#&](access_token|error)=|[?&]code=/.test(window.location.hash + window.location.search)) return true
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i)
+    if (k?.startsWith('sb-') && k.endsWith('-auth-token')) return true
+  }
+  return false
+}
+
 const CURSOR_KEY = 'gp.sync.cursor'
 const USER_KEY = 'gp.sync.user'
 const LAST_KEY = 'gp.sync.last'
@@ -143,21 +158,25 @@ export function useSync() {
   const again = useRef(false)
   const userId = session?.user.id ?? null
 
-  // Load the client after first paint, then follow the session.
-  useEffect(() => {
-    const p = getClient()
-    if (!p) return
-    let unsub: (() => void) | undefined
-    let alive = true
-    p.then((client) => {
-      if (!alive) return
+  // Load the client and follow the session: at once when a session is likely,
+  // else on the first call to connect() (account dialog, sign-in).
+  const connected = useRef<Promise<SupabaseClient | null> | null>(null)
+  const unsub = useRef<(() => void) | null>(null)
+  const connect = useCallback((): Promise<SupabaseClient | null> => {
+    connected.current ??= (getClient() ?? Promise.resolve(null)).then((client) => {
+      if (!client) return null
       setClient(client)
-      client.auth.getSession().then(({ data }) => alive && setSession(data.session))
+      client.auth.getSession().then(({ data }) => setSession(data.session))
       const { data } = client.auth.onAuthStateChange((_e, s) => setSession(s))
-      unsub = () => data.subscription.unsubscribe()
+      unsub.current = () => data.subscription.unsubscribe()
+      return client
     })
-    return () => { alive = false; unsub?.() }
+    return connected.current
   }, [])
+  useEffect(() => {
+    if (ENABLED && sessionLikely()) void connect()
+    return () => unsub.current?.()
+  }, [connect])
 
   const run = useCallback(async () => {
     if (!supabase || !userId) return
@@ -213,28 +232,33 @@ export function useSync() {
   }, [supabase, userId, run])
 
   const signIn = useCallback(async (email: string) => {
-    const client = await getClient()
+    const client = await connect()
     if (!client) throw new Error('sync disabled')
     const { error } = await client.auth.signInWithOtp({
       email,
       options: { emailRedirectTo: window.location.origin, shouldCreateUser: true },
     })
     if (error) throw error
-  }, [])
+  }, [connect])
 
   // The emailed code signs in *this* device even when the link would open
   // elsewhere (mail on the PC, app on the phone, private window).
   const verifyCode = useCallback(async (email: string, code: string) => {
-    const client = await getClient()
+    const client = await connect()
     if (!client) throw new Error('sync disabled')
     const { error } = await client.auth.verifyOtp({ email, token: code, type: 'email' })
     if (error) throw error
-  }, [])
+  }, [connect])
 
   // Local data stays on the device: signing out only stops syncing.
   const signOut = useCallback(async () => {
     await (await getClient())?.auth.signOut()
   }, [])
 
-  return { enabled: ENABLED, email: session?.user.email ?? null, status, lastSync, signIn, verifyCode, signOut, syncNow: run }
+  return {
+    enabled: ENABLED, email: session?.user.email ?? null, status, lastSync,
+    /** Start loading the client ahead of a sign-in (account dialog opened). */
+    prepare: connect,
+    signIn, verifyCode, signOut, syncNow: run,
+  }
 }

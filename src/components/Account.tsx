@@ -11,7 +11,7 @@ export function Account({ sync, t, locale }: Props) {
   const signedIn = !!sync.email
   return (
     <>
-      <button type="button" className={`acct acct--${sync.status}`} onClick={() => setOpen(true)}
+      <button type="button" className={`acct acct--${sync.status}`} onClick={() => { void sync.prepare(); setOpen(true) }}
         aria-label={signedIn ? `${t.account} · ${t.syncStatus[sync.status]}` : t.syncCta}>
         <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18">
           <path d="M5.5 15.5h9a3.5 3.5 0 0 0 .4-7A5 5 0 0 0 5.3 7.6 4 4 0 0 0 5.5 15.5z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
