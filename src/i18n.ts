@@ -1,4 +1,5 @@
 import type { Element, Server, Tier } from './lib/game'
+import type { WeaponType } from './lib/gameData'
 import type { SyncStatus } from './lib/sync'
 
 export type Lang = 'fr' | 'en'
@@ -130,6 +131,24 @@ const fr = {
     pyro: 'Pyro', hydro: 'Hydro', anemo: 'Anemo', electro: 'Electro', dendro: 'Dendro', cryo: 'Cryo', geo: 'Geo',
   } as Record<Element, string>,
   tomorrow: 'demain',
+  profile: {
+    back: 'Aujourd’hui',
+    backLabel: 'Retour à Aujourd’hui',
+    open: (name: string) => `Profil de ${name}`,
+    stars: (n: number) => `${n} étoiles`,
+    region: 'Région',
+    weaponType: 'Arme',
+    equipped: 'Arme équipée',
+    noWeapon: 'Aucune arme dans la vitrine',
+    goal: 'Objectif',
+    now: 'Actuel',
+    progress: (pct: number) => `${pct} % de l’objectif`,
+    notFound: 'Ce perso n’est pas dans ta vitrine.',
+    artAlt: (name: string) => `Illustration de ${name}`,
+  },
+  weaponTypes: {
+    sword: 'Épée à une main', claymore: 'Épée à deux mains', polearm: 'Arme d’hast', bow: 'Arc', catalyst: 'Catalyseur',
+  } as Record<WeaponType, string>,
 }
 
 export type Dict = typeof fr
@@ -257,6 +276,22 @@ const en: Dict = {
   disclaimer: 'Unofficial fan app. Genshin Impact © HoYoverse.',
   tier: { teachings: 'Teachings', guide: 'Guides', philosophies: 'Philosophies' },
   tomorrow: 'tomorrow',
+  profile: {
+    back: 'Today',
+    backLabel: 'Back to Today',
+    open: (name) => `${name}'s profile`,
+    stars: (n) => `${n} stars`,
+    region: 'Region',
+    weaponType: 'Weapon',
+    equipped: 'Equipped weapon',
+    noWeapon: 'No weapon in the showcase',
+    goal: 'Goal',
+    now: 'Now',
+    progress: (pct) => `${pct}% of the goal`,
+    notFound: 'This character is not in your showcase.',
+    artAlt: (name) => `${name}'s artwork`,
+  },
+  weaponTypes: { sword: 'Sword', claymore: 'Claymore', polearm: 'Polearm', bow: 'Bow', catalyst: 'Catalyst' },
 }
 
 export const DICTS: Record<Lang, Dict> = { fr, en }

@@ -68,6 +68,22 @@ function material(id, nameEn) {
   materials[id] = { name: { en: m.name, fr: fr?.name ?? m.name }, rarity: m.rarity ?? 1, icon: m.images.filename_icon }
 }
 
+const WEAPON_TYPE = { WEAPON_SWORD_ONE_HAND: 'sword', WEAPON_CLAYMORE: 'claymore', WEAPON_POLE: 'polearm', WEAPON_BOW: 'bow', WEAPON_CATALYST: 'catalyst' }
+const TRAVELER_SPLASH = { UI_AvatarIcon_PlayerBoy: 'UI_Gacha_AvatarImg_PlayerBoy', UI_AvatarIcon_PlayerGirl: 'UI_Gacha_AvatarImg_PlayerGirl' }
+/** Profile page fields: rarity, wish splash art (2048 px, transparent), title, weapon type, region. */
+function profile(en, fr) {
+  const splash = en.images.filename_gachaSplash ?? TRAVELER_SPLASH[en.images.filename_icon]
+  const weapon = WEAPON_TYPE[en.weaponType]
+  if (!splash || !weapon || ![4, 5].includes(en.rarity)) fail(`${en.name}: profile data (${splash}, ${en.weaponType}, ${en.rarity})`)
+  return {
+    rarity: en.rarity,
+    splash,
+    weapon,
+    ...(en.title && { title: { en: en.title, fr: fr?.title || en.title } }),
+    ...(en.region && { region: { en: en.region, fr: fr?.region || en.region } }),
+  }
+}
+
 for (const name of g.characters('names', { matchCategories: true })) {
   const en = g.characters(name)
   const talents = g.talents(name)
@@ -157,6 +173,7 @@ for (const name of g.characters('names', { matchCategories: true })) {
     element: en.elementType.replace('ELEMENT_', '').toLowerCase(),
     series: slug,
     icon: en.images.filename_icon,
+    ...profile(en, fr),
     // Normal attack, skill, burst. Enka's public store lags new releases; without
     // it the app falls back to ascending skill ids. Costs are the same for all
     // three talents, so only the displayed order can be off.
@@ -216,6 +233,7 @@ for (const [key, entry] of Object.entries(enka)) {
     element,
     series: talentPlan[1].series[0],
     icon: base.images.filename_icon,
+    ...profile(base, g.characters(who, { resultLanguage: 'French' })),
     skillOrder: entry.SkillOrder ?? null,
     ascension,
     talentItems: talentPlan[1].items,

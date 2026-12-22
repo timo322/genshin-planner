@@ -12,6 +12,8 @@ import { useShowcase } from './lib/showcase'
 import { stamp, useNow, useStock, useStored } from './lib/storage'
 import { useSync } from './lib/sync'
 import { Account } from './components/Account'
+import { ProfilePage } from './components/ProfilePage'
+import { useRoute } from './lib/route'
 import { effectiveTarget, planFor, sortPlans, type TargetLevels } from './plan'
 
 const defaultLang: Lang = navigator.language.startsWith('fr') ? 'fr' : 'en'
@@ -40,6 +42,7 @@ export default function App() {
     [setTargets],
   )
   const now = useNow()
+  const route = useRoute()
   const t = DICTS[lang]
   const locale = LOCALE[lang]
   const server = uid ? serverFromUid(uid) : null
@@ -114,6 +117,13 @@ export default function App() {
     slots.current = next
   }, [order])
 
+  // Back on Today: return to where the list was left (saved by navigate()).
+  useLayoutEffect(() => {
+    if (route.name !== 'today') return
+    const y = (history.state as { y?: number } | null)?.y
+    if (y) scrollTo({ top: y })
+  }, [route.name])
+
   const reset = server ? nextReset(server, now) : null
   const resetMs = reset ? reset.getTime() - now.getTime() : 0
   const resetLabel = `${Math.floor(resetMs / 3_600_000)} h ${String(Math.floor((resetMs % 3_600_000) / 60_000)).padStart(2, '0')}`
@@ -143,6 +153,10 @@ export default function App() {
       <main className="main">
         {!server ? (
           <Onboarding t={t} onUid={setUid} onSample={() => setUid(SAMPLE_UID)} />
+        ) : route.name === 'profile' ? (
+          plans.length > 0 || showcase.status !== 'loading'
+            ? <ProfilePage plan={plans.find((p) => p.character.key === route.key)} t={t} />
+            : <p className="profile__loading" aria-busy="true">{t.loading}</p>
         ) : (
           <>
             <div className="banner">

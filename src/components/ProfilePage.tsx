@@ -1,0 +1,107 @@
+import { useEffect } from 'react'
+import type { Dict } from '../i18n'
+import { profileOf } from '../lib/gameData'
+import { goToday } from '../lib/route'
+import type { Plan } from '../plan'
+import { RarityCard } from './RarityCard'
+
+type Props = { plan: Plan | undefined; t: Dict }
+
+function BackLink({ t }: { t: Dict }) {
+  return (
+    <a className="profile__back" href="/" aria-label={t.profile.backLabel}
+      onClick={(e) => {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+        e.preventDefault()
+        goToday()
+      }}>
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      {t.profile.back}
+    </a>
+  )
+}
+
+export function ProfilePage({ plan, t }: Props) {
+  const c = plan?.character
+  const profile = c ? profileOf(c.key) : null
+  const name = c?.name[t.lang]
+
+  useEffect(() => {
+    if (!name) return
+    const before = document.title
+    document.title = `${name} · ${t.appName}`
+    return () => { document.title = before }
+  }, [name, t.appName])
+
+  if (!plan || !c || !profile || !name) {
+    return (
+      <section className="profile profile--missing">
+        <BackLink t={t} />
+        <p>{t.profile.notFound}</p>
+      </section>
+    )
+  }
+
+  const { target } = plan
+  const title = profile.title?.[t.lang]
+  const region = profile.region?.[t.lang]
+  const pct = Math.round(plan.progress * 100)
+  const w = c.weapon
+
+  return (
+    <article className={`profile el-${c.element}`}>
+      <BackLink t={t} />
+      <div className="profile__grid">
+        <RarityCard name={name} title={title} element={c.element} rarity={profile.rarity}
+          splashUrl={profile.splashUrl} iconUrl={c.iconUrl} t={t} />
+        <div className="profile__info">
+          <p className={`profile__kicker profile__kicker--r${profile.rarity}`}>
+            <span aria-hidden="true">{'★'.repeat(profile.rarity)}</span>
+            <span className="sr-only-h">{t.profile.stars(profile.rarity)}</span>
+            {region && <> · {region}</>}
+          </p>
+          <h1>{name}</h1>
+          {title && <p className="profile__title">{title}</p>}
+          <ul className="profile__chips">
+            <li className="chip chip--el">{t.element[c.element]}</li>
+            <li className="chip">{t.weaponTypes[profile.weapon]}</li>
+            {region && <li className="chip">{region}</li>}
+          </ul>
+
+          <dl className="profile__stats">
+            <div>
+              <dt>{t.profile.now}</dt>
+              <dd>{t.level(c.level, c.level)}</dd>
+              <dd className="profile__sub">{t.talents} {c.talents.join(' / ')}</dd>
+            </div>
+            <div>
+              <dt>{t.profile.goal}</dt>
+              <dd>{t.level(target.level, target.level)}</dd>
+              <dd className="profile__sub">{t.talents} {target.talents.join(' / ')}</dd>
+            </div>
+            <div className="profile__weapon">
+              <dt>{t.profile.equipped}</dt>
+              {w ? (
+                <dd>
+                  <img src={w.iconUrl} alt="" width={40} height={40} loading="lazy" decoding="async" className={`r${w.rarity}`} />
+                  <span>
+                    {w.name[t.lang]}
+                    <small>{t.level(w.level, w.level)} · {'★'.repeat(w.rarity)}</small>
+                  </span>
+                </dd>
+              ) : <dd className="profile__sub">{t.profile.noWeapon}</dd>}
+            </div>
+          </dl>
+
+          <div className="profile__progress">
+            <p>{plan.done ? t.done : t.profile.progress(pct)}</p>
+            <div className="card__progress" role="progressbar" aria-label={`${name} · ${t.progress}`}
+              aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+              <i style={{ width: `${pct}%` }} />
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  )
+}

@@ -12,9 +12,16 @@ type Named = Record<Lang, string>
 
 type SeriesData = { days: number[]; name: Named; tiers: Record<Tier, Named & { icon: string }> }
 type AscensionPhase = { mora: number; items: [number, number][] }
+export type WeaponType = 'sword' | 'claymore' | 'polearm' | 'bow' | 'catalyst'
 type CharacterData = {
   name: Named
   element: Element
+  rarity: 4 | 5
+  /** Wish splash art file (gi.yatta.moe/assets/UI), 2048x1024, transparent. */
+  splash: string
+  weapon: WeaponType
+  title?: Named
+  region?: Named
   series: BookSeries
   icon: string
   skillOrder: number[] | null
@@ -82,6 +89,26 @@ function indexFusion() {
 indexFusion()
 /** Character portraits: Enka's UI store, which the showcase already relies on. */
 export const iconUrl = (icon: string) => `https://enka.network/ui/${icon}.png`
+
+export type Profile = {
+  rarity: 4 | 5
+  splashUrl: string
+  weapon: WeaponType
+  title?: Named
+  region?: Named
+}
+/** What the profile page shows beyond the plan; null for a key the data lacks. */
+export function profileOf(key: string): Profile | null {
+  const c = CHARACTERS[key]
+  if (!c) return null
+  return {
+    rarity: c.rarity,
+    splashUrl: `https://gi.yatta.moe/assets/UI/${c.splash}.png`,
+    weapon: c.weapon,
+    title: c.title,
+    region: c.region,
+  }
+}
 /**
  * Item icons: Enka's store lacks many recent materials (404), Yatta's mirror
  * of the game's UI assets has every one the data references.

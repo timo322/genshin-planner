@@ -32,7 +32,7 @@ export function installPointerFx(): () => void {
     if (!e) return
     const target = e.target instanceof Element ? e.target : null
 
-    const c = target?.closest<HTMLElement>('.card') ?? null
+    const c = target?.closest<HTMLElement>('.card, .tcg') ?? null
     if (c !== card) { reset(card, ['--rx', '--ry']); card = c }
     if (c) {
       const r = c.getBoundingClientRect()

@@ -18,6 +18,7 @@
 - **Livres de talent** : ce qui manque, avec la fusion 3 → 1 vers le tier supérieur ; boutons +1 / +3 pendant le farm.
 - **Matériaux et mora** : pour l'élévation (gemmes, boss, spécialités locales) et les talents (butin de monstres, boss hebdo, couronnes), réunis sur une seule liste quand un objet sert aux deux, avec la fusion 3 → 1 des gemmes et du butin de monstres ; mora total, fusions comprises.
 - **Arme équipée** : ses matériaux d'élévation (donjon d'arme, élites, monstres) jusqu'au niveau visé (celui du perso par défaut, réglable à part), plafonné à 70 pour les armes 1-2★ ; les matériaux de donjon ouverts aujourd'hui sont signalés.
+- **Page profil par perso** (`/perso/<id>`) : une carte de collection au format portrait, illustration officielle de vœu (2048 px) en plein cadre, cadre qui change selon la rareté (violet calme pour 4★, or avec reflet animé et ornements doublés pour 5★), reflet qui suit le curseur ; niveau, talents, objectif et arme équipée à côté. L'illustration se charge seulement sur cette page.
 - **Objectif par perso** : niveau et chaque talent séparément (préréglages Jouable / Fort / Max).
 - **Résine** : saisie une fois, l'app compte la recharge et affiche l'heure où elle sera pleine. Un bouton ajoute un rappel au calendrier du téléphone (fichier .ics, alarme 15 min avant), qui sonne même app fermée, sans serveur de notifications.
 - **Sync entre appareils** (optionnelle) : compte par e-mail sans mot de passe, fonctionne hors ligne.

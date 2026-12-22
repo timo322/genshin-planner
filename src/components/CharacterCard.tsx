@@ -6,6 +6,7 @@ import { materialKey, stockKey, type Plan, type TargetLevels } from '../plan'
 import { TargetDialog } from './TargetDialog'
 import { MaterialRow } from './MaterialRow'
 import { Roll } from './Roll'
+import { onLinkClick, profilePath } from '../lib/route'
 
 type Props = {
   plan: Plan
@@ -63,7 +64,7 @@ export function CharacterCard({ plan, rank, t, dayName, onAdd, customTarget, onT
       </div>
 
       <div className="card__plate">
-        <h3>{name}</h3>
+        <h3><a href={profilePath(c.key)} onClick={onLinkClick} aria-label={t.profile.open(name)}>{name}</a></h3>
         <span className="card__ribbon">{t.element[c.element]}</span>
       </div>
       <button type="button" className={`card__goal${customTarget ? ' card__goal--custom' : ''}`}

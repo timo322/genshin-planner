@@ -88,3 +88,25 @@ test('a resin reminder downloads a calendar event at full resin', async ({ page 
   const ics = await (await file.createReadStream()).toArray().then((c) => Buffer.concat(c).toString())
   expect(ics).toContain('DTSTART:20261222T214000Z')
 })
+
+test('a name opens the profile card, and back returns to Today', async ({ page }) => {
+  await openSample(page)
+  await page.getByRole('link', { name: 'Profil de Bennett' }).click()
+  await expect(page).toHaveURL(/\/perso\/10000032$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bennett')
+  await expect(page.locator('.tcg')).toHaveClass(/tcg--r4/)
+  // The portrait stands in until the splash art (up to 2 MB) arrives.
+  await expect(page.locator('.tcg__ph')).toBeAttached()
+  await page.getByRole('link', { name: 'Retour à Aujourd’hui' }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.locator('.card')).toHaveCount(8)
+})
+
+test('a profile deep link opens directly, gold frame for 5 stars', async ({ page }) => {
+  await openSample(page)
+  await page.goto('/perso/10000073')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nahida')
+  await expect(page.locator('.tcg')).toHaveClass(/tcg--r5/)
+  await page.goBack()
+  await expect(page.locator('.card')).toHaveCount(8)
+})
