@@ -880,6 +880,11 @@ a.member__face:hover span { color: var(--ink); }
 .marquee__row:hover .marquee__track, .marquee__row:focus-within .marquee__track { animation-play-state: paused; }
 /* Two identical copies (spacing is card margin, not gap): -50% lands exactly on the second. */
 @keyframes marquee { to { translate: -50% 0; } }
+/* Too few cards to scroll: the same cards, still, wrapped and centred. */
+.marquee__grid {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 0;
+  list-style: none; margin: 0; padding: 8px var(--pad, 24px);
+}
 
 /* Select-screen card: the profile card's metal frame, splash crop (public/
    thumbs, same framing as .tcg__splash) and plate, cut as a slanted tile.
