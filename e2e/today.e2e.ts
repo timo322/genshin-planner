@@ -72,3 +72,19 @@ test('the app opens offline once visited', async ({ page, context }) => {
   await page.reload()
   await expect(page.locator('.card')).toHaveCount(8)
 })
+
+test('a resin reminder downloads a calendar event at full resin', async ({ page }) => {
+  await openSample(page)
+  await page.getByRole('button', { name: 'Saisir ma résine' }).click()
+  await page.getByLabel('Résine').fill('120')
+  await page.getByLabel('Résine').press('Enter')
+  // 80 resin to go at 8 min each: full at 22:40 Paris time (21:40 UTC).
+  const remind = page.getByRole('button', { name: /Ajouter un rappel/ })
+  await expect(remind).toHaveAccessibleName(/22:40/)
+  const download = page.waitForEvent('download')
+  await remind.click()
+  const file = await download
+  expect(file.suggestedFilename()).toBe('resine-pleine.ics')
+  const ics = await (await file.createReadStream()).toArray().then((c) => Buffer.concat(c).toString())
+  expect(ics).toContain('DTSTART:20261222T214000Z')
+})

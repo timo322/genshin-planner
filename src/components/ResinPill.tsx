@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import type { Dict } from '../i18n'
 import { RESIN_MAX, currentResin, resinFullAt, type ResinSnapshot } from '../lib/game'
+import { REMINDER_LEAD_MIN, downloadIcs, resinIcs } from '../lib/reminder'
 
 type Props = {
   snapshot: ResinSnapshot | null
@@ -66,14 +67,36 @@ export function ResinPill({ snapshot, now, locale, t, onSet }: Props) {
     )
   }
 
+  const remind = () => {
+    const at = resinFullAt(snapshot!)
+    downloadIcs(resinIcs({
+      fullAt: at,
+      now: Date.now(),
+      summary: t.reminderTitle(fullAt!),
+      description: t.reminderBody(REMINDER_LEAD_MIN),
+      url: window.location.origin,
+    }), 'resine-pleine.ics')
+  }
+
   return (
-    <button type="button" className={`pill${full ? ' pill--full' : ''}`} onClick={() => setEditing(true)}
-      aria-label={`${t.resin} ${value}/${RESIN_MAX}, ${full ? t.resinFull : t.resinFullAt(fullAt!)}. ${t.resinEdit}`}>
-      <Gauge ratio={value / RESIN_MAX} />
-      <span className="pill__stack">
-        <small>{t.resin} · {full ? t.resinFull : t.resinFullAt(fullAt!)}</small>
-        <b className="pill__num">{value}<span>/{RESIN_MAX}</span></b>
-      </span>
-    </button>
+    <span className="resin">
+      <button type="button" className={`pill${full ? ' pill--full' : ''}`} onClick={() => setEditing(true)}
+        aria-label={`${t.resin} ${value}/${RESIN_MAX}, ${full ? t.resinFull : t.resinFullAt(fullAt!)}. ${t.resinEdit}`}>
+        <Gauge ratio={value / RESIN_MAX} />
+        <span className="pill__stack">
+          <small>{t.resin} · {full ? t.resinFull : t.resinFullAt(fullAt!)}</small>
+          <b className="pill__num">{value}<span>/{RESIN_MAX}</span></b>
+        </span>
+      </button>
+      {!full && (
+        <button type="button" className="pill-remind" onClick={remind}
+          aria-label={t.reminderAdd(fullAt!)} title={t.reminderAdd(fullAt!)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="5" width="16" height="15" rx="3" />
+            <path d="M8 3v4M16 3v4M4 10h16M12 13v4M10 15h4" />
+          </svg>
+        </button>
+      )}
+    </span>
   )
 }

@@ -91,6 +91,16 @@ button.pill:active { transform: scale(.97); }
 .pill__num--reset { color: var(--ink); }
 .pill__cta { white-space: nowrap; font-weight: 900; color: var(--ink); text-decoration: underline dotted var(--ink-3); text-underline-offset: 3px; }
 .pill--empty .gauge__track { stroke-dasharray: 3 3; }
+.resin { display: inline-flex; align-items: center; gap: 4px; }
+.resin > .pill { flex: 1 1 auto; min-width: 0; }
+.pill-remind {
+  flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px;
+  background: var(--surface); border: 1px solid transparent; color: var(--ink-2);
+  transition: border-color var(--t-fast), background var(--t-fast), color var(--t-fast), transform var(--t-fast) var(--ease-out);
+}
+.pill-remind:hover { border-color: var(--line); background: var(--surface-2); color: var(--ink); }
+.pill-remind:active { transform: scale(.94); }
+.pill-remind svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .pill--full { background: #3b2a24; }
 .pill--full .pill__num, .pill--full small { color: var(--accent); }
 .pill--full .gauge__fill { stroke: var(--accent); }

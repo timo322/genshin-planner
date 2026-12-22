@@ -19,7 +19,7 @@
 - **Matériaux et mora** : pour l'élévation (gemmes, boss, spécialités locales) et les talents (butin de monstres, boss hebdo, couronnes), réunis sur une seule liste quand un objet sert aux deux, avec la fusion 3 → 1 des gemmes et du butin de monstres ; mora total, fusions comprises.
 - **Arme équipée** : ses matériaux d'élévation (donjon d'arme, élites, monstres) jusqu'au niveau visé (celui du perso par défaut, réglable à part), plafonné à 70 pour les armes 1-2★ ; les matériaux de donjon ouverts aujourd'hui sont signalés.
 - **Objectif par perso** : niveau et chaque talent séparément (préréglages Jouable / Fort / Max).
-- **Résine** : saisie une fois, l'app compte la recharge et affiche l'heure où elle sera pleine.
+- **Résine** : saisie une fois, l'app compte la recharge et affiche l'heure où elle sera pleine. Un bouton ajoute un rappel au calendrier du téléphone (fichier .ics, alarme 15 min avant), qui sonne même app fermée, sans serveur de notifications.
 - **Sync entre appareils** (optionnelle) : compte par e-mail sans mot de passe, fonctionne hors ligne.
 - **Installable** sur téléphone et ordinateur (PWA) ; s'ouvre hors ligne avec la dernière vitrine et le stock enregistrés.
 - **Voyageur** pris en charge (sauf Cryo), avec ses livres qui changent de série d'un niveau à l'autre.
@@ -69,7 +69,7 @@ Node 22.19 ou plus.
 ```bash
 npm install
 npm run dev          # http://localhost:5173, Worker compris
-npm test             # 66 tests : calculs du jeu, reset, résine, fusion, armes et sync
+npm test             # 69 tests : calculs du jeu, reset, résine, rappel, fusion, armes et sync
 npm run test:e2e     # parcours dans le navigateur (mobile et ordinateur), hors ligne compris
 npm run data         # régénère game-data.json après une mise à jour du jeu
 ```
