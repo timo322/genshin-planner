@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import data from './data/game-data.json'
-import { ascensionCost, toCharacter, type Character } from './lib/gameData'
+import { ascensionCost, toCharacter, weaponsReady, type Character } from './lib/gameData'
 import { DEFAULT_TARGET, effectiveTarget, materialKey, phaseFor, planFor, sortPlans, stockKey } from './plan'
 
 const KLEE = 10000029 // Pyro, Freedom books (Mon/Thu/Sun); Philanemo Mushroom
@@ -199,6 +199,8 @@ describe('Travelers', () => {
 })
 
 describe('weapons', () => {
+  beforeAll(() => weaponsReady)
+
   const SKYWARD_HARP = 15501 // Boreal Wolf materials (Tue/Fri)
   const DULL_BLADE = 11101 // 1 star: caps at 70
   const NOSTALGIA = 114008

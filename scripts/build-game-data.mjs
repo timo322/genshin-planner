@@ -16,6 +16,8 @@ const ENKA_CHARACTERS =
 const CACHE = new URL('../.cache/enka-characters.json', import.meta.url)
 const YATTA = (key) => `https://gi.yatta.moe/api/v2/en/avatar/${key}`
 const OUT = new URL('../src/data/game-data.json', import.meta.url)
+// Weapons and the materials only they use: loaded after first paint.
+const OUT_WEAPONS = new URL('../src/data/weapons.json', import.meta.url)
 
 // Must match LEVEL_COST in src/lib/game.ts: book cost to go from L to L+1.
 const EXPECTED_COST = {
@@ -267,10 +269,28 @@ for (const e of elements) {
   if (!['pyro', 'hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo'].includes(e)) fail(`element ${e}`)
 }
 
+// Split materials: what characters use (with whole fusion chains) stays in the
+// main file; weapon-only items go with the weapons.
+const characterItems = new Set()
+for (const c of Object.values(characters)) {
+  for (const p of c.ascension) for (const [id] of p.items) characterItems.add(id)
+  for (const level of c.talentItems) for (const [id] of level) characterItems.add(id)
+  for (const t of c.talentPlan ?? []) for (const level of t.items) for (const [id] of level) characterItems.add(id)
+}
+for (let grew = true; grew; ) {
+  grew = false
+  for (const [id, m] of Object.entries(materials)) {
+    if (!m.from) continue
+    const up = characterItems.has(Number(id)), down = characterItems.has(m.from)
+    if (up !== down) { characterItems.add(Number(id)); characterItems.add(m.from); grew = true }
+  }
+}
+const pick = (keep) => Object.fromEntries(Object.entries(materials).filter(([id]) => keep(characterItems.has(Number(id)))))
 await writeFile(
   OUT,
-  JSON.stringify({ source: `genshin-db@${gdbVersion} + Enka characters.json`, talentMora, series, materials, characters, weapons }) + '\n',
+  JSON.stringify({ source: `genshin-db@${gdbVersion} + Enka characters.json`, talentMora, series, materials: pick((c) => c), characters }) + '\n',
 )
+await writeFile(OUT_WEAPONS, JSON.stringify({ weapons, materials: pick((c) => !c) }) + '\n')
 console.log(
   `game-data.json: ${Object.keys(characters).length} characters, ${Object.keys(weapons).length} weapons, ${Object.keys(series).length} book series, ${Object.keys(materials).length} materials.` +
     (skipped.length ? ` Skipped: ${skipped.join(', ')}.` : ''),

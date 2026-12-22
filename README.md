@@ -54,7 +54,7 @@ Un appareil qui **rejoint** un compte voit ses valeurs passer après celles du c
 
 **Connexion par code ou par lien.** Le lien magique connecte le navigateur où l'e-mail est ouvert ; le code à 6 chiffres connecte l'appareil où on le tape (mail sur PC, app sur téléphone).
 
-**Données du jeu vérifiées au build.** `npm run data` lit genshin-db et le magasin public d'Enka, puis écrit `src/data/game-data.json` (136 persos, 257 armes, 24 séries de livres, 444 matériaux, noms FR/EN). Le script échoue si un coût ou un jour de donjon contredit ce que l'app suppose. Le Voyageur vient de gi.yatta.moe, talent par talent : ses livres tournent entre les trois séries d'une région, et l'attaque normale du Voyageur Géo utilise ceux de Mondstadt. Les portraits et les armes viennent d'Enka, les icônes d'objets de gi.yatta.moe : le magasin d'Enka n'a pas les matériaux récents.
+**Données du jeu vérifiées au build.** `npm run data` lit genshin-db et le magasin public d'Enka, puis écrit `src/data/game-data.json` (136 persos, 24 séries de livres, noms FR/EN) et `src/data/weapons.json` (257 armes et leurs matériaux), chargé après le premier affichage. Le script échoue si un coût ou un jour de donjon contredit ce que l'app suppose. Le Voyageur vient de gi.yatta.moe, talent par talent : ses livres tournent entre les trois séries d'une région, et l'attaque normale du Voyageur Géo utilise ceux de Mondstadt. Les portraits et les armes viennent d'Enka, les icônes d'objets de gi.yatta.moe : le magasin d'Enka n'a pas les matériaux récents.
 
 **Mouvement utile.** Compteur qui roule au +1, cartes qui glissent vers leur nouvelle place quand l'ordre change (FLIP, une animation par carte même en cliquant vite), jauge de résine. `prefers-reduced-motion` coupe tout.
 

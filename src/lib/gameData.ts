@@ -44,8 +44,19 @@ type WeaponData = { name: Named; rarity: number; icon: string; ascension: Ascens
 
 const SERIES = data.series as Record<BookSeries, SeriesData>
 const CHARACTERS = data.characters as unknown as Record<string, CharacterData>
-const MATERIALS = data.materials as Record<string, MaterialData>
-const WEAPONS = data.weapons as unknown as Record<string, WeaponData>
+const MATERIALS: Record<string, MaterialData> = { ...(data.materials as Record<string, MaterialData>) }
+let WEAPONS: Record<string, WeaponData> = {}
+
+/**
+ * Weapons and their materials, split out of the main data so they load after
+ * first paint. Until then characters have no weapon, which plans like a
+ * showcase without one.
+ */
+export const weaponsReady: Promise<void> = import('../data/weapons.json').then(({ default: w }) => {
+  Object.assign(MATERIALS, w.materials)
+  WEAPONS = w.weapons as unknown as Record<string, WeaponData>
+  indexFusion()
+})
 /** Mora to raise one talent from L to L+1, indexed by L - 1. */
 export const TALENT_MORA: number[] = data.talentMora
 
@@ -59,7 +70,12 @@ export function fusionChain(id: number): number[] {
   for (let next = INTO.get(low); next !== undefined; next = INTO.get(next)) chain.push(next)
   return chain
 }
-const INTO = new Map(Object.entries(MATERIALS).filter(([, m]) => m.from).map(([id, m]) => [m.from!, Number(id)]))
+/** Tier below -> tier above, for every fusable material loaded so far. */
+const INTO = new Map<number, number>()
+function indexFusion() {
+  for (const [id, m] of Object.entries(MATERIALS)) if (m.from) INTO.set(m.from, Number(id))
+}
+indexFusion()
 /** Character portraits: Enka's UI store, which the showcase already relies on. */
 export const iconUrl = (icon: string) => `https://enka.network/ui/${icon}.png`
 /**

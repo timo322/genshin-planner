@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CharacterCard } from './components/CharacterCard'
 import { Onboarding } from './components/Onboarding'
 import { ResinPill } from './components/ResinPill'
@@ -6,7 +6,7 @@ import { ShowcaseStatus } from './components/ShowcaseStatus'
 import { SAMPLE_UID } from './data/sample'
 import { DICTS, LOCALE, type Lang } from './i18n'
 import { gameWeekday, nextReset, serverFromUid, type ResinSnapshot } from './lib/game'
-import { toCharacter, type Character } from './lib/gameData'
+import { toCharacter, weaponsReady, type Character } from './lib/gameData'
 import { useShowcase } from './lib/showcase'
 import { stamp, useNow, useStock, useStored } from './lib/storage'
 import { useSync } from './lib/sync'
@@ -53,19 +53,23 @@ export default function App() {
   const dayName = (offset: number) =>
     new Date(Date.UTC(2024, 0, 7 + ((weekday + offset) % 7))).toLocaleDateString(locale, { weekday: 'long', timeZone: 'UTC' })
 
+  // Weapon data arrives after first paint; rebuild characters once it is in.
+  const [weaponsLoaded, setWeaponsLoaded] = useState(false)
+  useEffect(() => { weaponsReady.then(() => setWeaponsLoaded(true)) }, [])
   const { characters, unsupported } = useMemo(() => {
-    const entries = showcase.data?.characters ?? []
+    // No weapon until its data is in (the plan treats it like a showcase without one).
+    const entries = (showcase.data?.characters ?? []).map((e) => (weaponsLoaded ? e : { ...e, weapon: undefined }))
     const characters = entries.map(toCharacter).filter((c): c is Character => c !== null)
     const missing = entries.filter((e) => toCharacter(e) === null)
     // Travelers (10000005 Aether, 10000007 Lumine) miss only for an element the data lacks.
     const travelers = missing.filter((e) => e.id === 10000005 || e.id === 10000007).length
     return { characters, unsupported: { travelers, others: missing.length - travelers } }
-  }, [showcase.data])
+  }, [showcase.data, weaponsLoaded])
   const plans = useMemo(
     () => sortPlans(characters.map((c) => planFor(c, effectiveTarget(c, targets[c.id]), stock, weekday))),
     [characters, targets, stock, weekday],
   )
-  const farmableCount = plans.filter((p) => p.openToday && p.focus).length
+  const farmableCount = plans.filter((p) => p.openToday).length
   const totalMora = plans.reduce((sum, p) => sum + p.mora, 0)
   const moraLabel = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(totalMora)
 
