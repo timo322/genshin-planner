@@ -910,7 +910,8 @@ a.member__face:hover span { color: var(--ink); }
 }
 .fcard__art {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%;
-  transform: skewX(calc(var(--skew) * -1)) scale(1.24); transition: scale var(--t-slow) var(--ease-out);
+  transform: skewX(calc(var(--skew) * -1)) scale(1.24); transform-origin: 50% 8%; /* zoom eats sides and feet, never the head */
+  transition: scale var(--t-slow) var(--ease-out);
 }
 .fcard__art[data-fallback] { object-fit: contain; object-position: 50% 25%; scale: .8; }
 .fcard__el {

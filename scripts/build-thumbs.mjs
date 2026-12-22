@@ -11,16 +11,30 @@ const OUT = new URL('../public/thumbs/', import.meta.url)
 const { characters } = JSON.parse(readFileSync(new URL('../src/data/game-data.json', import.meta.url), 'utf8'))
 const W = 320, H = 480
 
-/** Crop box of a 2048x1024 splash that the profile card shows. */
-function cardBox(width, height) {
+/**
+ * Crop box of a 2048x1024 splash that the profile card shows, moved up when
+ * the figure's head (first opaque row, `figureTop`) would touch the edge:
+ * full-height poses such as the Travelers keep some air above the head.
+ */
+function cardBox(width, height, figureTop) {
   const cardH = height / 1.24
   const cardW = (cardH * 2) / 3
+  const top = Math.max(0, Math.min(cardH * 0.06, figureTop - cardH * 0.05))
   return {
     left: Math.round(width / 2 - cardW / 2),
-    top: Math.round(cardH * 0.06),
+    top: Math.round(top),
     width: Math.round(cardW),
-    height: Math.round(Math.min(cardH, height - cardH * 0.06)),
+    height: Math.round(Math.min(cardH, height - top)),
   }
+}
+
+/** First row (px) with a clearly opaque pixel: where the figure starts. */
+async function figureTop(img, width, height) {
+  const alpha = await img.clone().ensureAlpha().extractChannel(3).raw().toBuffer()
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) if (alpha[y * width + x] > 40) return y
+  }
+  return height
 }
 
 mkdirSync(OUT, { recursive: true })
@@ -33,7 +47,7 @@ for (const splash of splashes) {
   if (!res.ok) { console.warn(`skip ${splash}: HTTP ${res.status}`); failed++; continue }
   const img = sharp(Buffer.from(await res.arrayBuffer()))
   const { width, height } = await img.metadata()
-  await img.extract(cardBox(width, height)).resize(W, H).webp({ quality: 78, effort: 6 }).toFile(file)
+  await img.clone().extract(cardBox(width, height, await figureTop(img, width, height))).resize(W, H).webp({ quality: 78, effort: 6 }).toFile(file)
   made++
   process.stdout.write(`\r${made} made`)
 }
