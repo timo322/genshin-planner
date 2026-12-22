@@ -164,9 +164,6 @@ const fr = {
     view: 'Affichage',
     grid: 'Grille',
     wheel: 'Carrousel',
-    carousel: 'carrousel',
-    carouselHelp: 'Persos : flèches gauche et droite pour tourner, Entrée pour ouvrir',
-    open: (name: string) => `Voir la fiche de ${name}`,
   },
   guide: {
     loading: 'Chargement du guide…',
@@ -351,9 +348,6 @@ const en: Dict = {
     view: 'View',
     grid: 'Grid',
     wheel: 'Carousel',
-    carousel: 'carousel',
-    carouselHelp: 'Characters: left and right arrows to turn, Enter to open',
-    open: (name) => `Open ${name}’s page`,
   },
   guide: {
     loading: 'Loading the guide…',
