@@ -10,11 +10,24 @@ const uiIcon = (icon: string) => `https://gi.yatta.moe/assets/UI/${icon}.png`
 /** Part 2 of the profile: how the character plays, loaded on demand. */
 export function GuideSections({ charKey, t }: { charKey: string; t: Dict }) {
   const [data, setData] = useState<{ key: string; value: Loaded } | null>(null)
+  const [failed, setFailed] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let live = true
-    loadProfileData(charKey).then((value) => { if (live) setData({ key: charKey, value }) })
+    loadProfileData(charKey).then(
+      (value) => { if (live) setData({ key: charKey, value }) },
+      () => { if (live) setFailed(charKey) },
+    )
     return () => { live = false }
-  }, [charKey])
+  }, [charKey, attempt])
+  if (failed === charKey && data?.key !== charKey) {
+    return (
+      <p className="guide__pending" role="alert">
+        {t.guide.failed}{' '}
+        <button type="button" className="btn-link" onClick={() => { setFailed(null); setAttempt((n) => n + 1) }}>{t.guide.retry}</button>
+      </p>
+    )
+  }
   if (!data || data.key !== charKey) return <p className="guide__loading" aria-busy="true">{t.guide.loading}</p>
   const { profile, guide, effects } = data.value
   const L = t.lang

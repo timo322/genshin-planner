@@ -2,7 +2,7 @@
 // visit), hashed build assets and remote images are cache-first, and the API
 // and Supabase are left to the network: the app keeps its own copy of the
 // showcase and stock in localStorage.
-const VERSION = 'v3'
+const VERSION = 'v4'
 const SHELL = `shell-${VERSION}`
 const ASSETS = `assets-${VERSION}`
 const IMAGES = `images-${VERSION}`
@@ -26,17 +26,25 @@ self.addEventListener('activate', (event) => {
   )
 })
 
-/** Cache-first, keeping at most MAX_ENTRIES[name] responses (oldest dropped). */
-async function cacheFirst(request, name) {
+/** Stores a copy and trims the cache to MAX_ENTRIES[name] (oldest dropped). */
+async function store(name, request, res) {
   const cache = await caches.open(name)
-  const hit = await cache.match(request)
+  await cache.put(request, res)
+  const keys = await cache.keys()
+  for (const old of keys.slice(0, Math.max(0, keys.length - MAX_ENTRIES[name]))) await cache.delete(old)
+}
+
+/**
+ * Cache-first. Storing runs after the response is handed back and its
+ * failures are ignored: a cache error (quota, two writes racing a trim) must
+ * never turn a good network response into a failed load.
+ */
+async function cacheFirst(event, name) {
+  const { request } = event
+  const hit = await caches.match(request, { cacheName: name }).catch(() => undefined)
   if (hit) return hit
   const res = await fetch(request)
-  if (res.ok || res.type === 'opaque') {
-    await cache.put(request, res.clone())
-    const keys = await cache.keys()
-    for (const old of keys.slice(0, Math.max(0, keys.length - MAX_ENTRIES[name]))) await cache.delete(old)
-  }
+  if (res.ok || res.type === 'opaque') event.waitUntil(store(name, request, res.clone()).catch(() => {}))
   return res
 }
 
@@ -45,7 +53,7 @@ async function page(request) {
   const cache = await caches.open(SHELL)
   try {
     const res = await fetch(request)
-    if (res.ok) await cache.put('/', res.clone())
+    if (res.ok) cache.put('/', res.clone()).catch(() => {})
     return res
   } catch {
     return (await cache.match('/')) ?? Response.error()
@@ -59,9 +67,9 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate' && url.origin === self.location.origin) {
     event.respondWith(page(request))
   } else if (url.origin === self.location.origin && url.pathname.startsWith('/assets/')) {
-    event.respondWith(cacheFirst(request, ASSETS))
+    event.respondWith(cacheFirst(event, ASSETS))
   } else if (IMAGE_HOSTS.includes(url.hostname)) {
-    event.respondWith(cacheFirst(request, IMAGES))
+    event.respondWith(cacheFirst(event, IMAGES))
   } else if (url.origin === self.location.origin && !url.pathname.startsWith('/api/')) {
     // Icons and manifest: the network, or the copy cached at install.
     event.respondWith(fetch(request).catch(async () => (await caches.match(request)) ?? Response.error()))

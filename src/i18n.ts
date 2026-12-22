@@ -164,6 +164,8 @@ const fr = {
   },
   guide: {
     loading: 'Chargement du guide…',
+    failed: 'Le guide n’a pas pu se charger.',
+    retry: 'Réessayer',
     pending: 'Guide de jeu pas encore rédigé pour ce perso. Les constellations ci-dessous viennent des données du jeu.',
     dps: 'Dégâts et apport',
     combo: 'Combo',
@@ -343,6 +345,8 @@ const en: Dict = {
   },
   guide: {
     loading: 'Loading the guide…',
+    failed: 'The guide could not load.',
+    retry: 'Retry',
     pending: 'No play guide written for this character yet. The constellations below come from the game data.',
     dps: 'Damage and value',
     combo: 'Combo',
