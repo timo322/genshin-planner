@@ -244,6 +244,15 @@ describe('weapons', () => {
     expect(plan.done).toBe(false)
   })
 
+  it('follows its own goal when set, within the weapon cap, never below its level', () => {
+    const c = withWeapon(80, [9, 9, 9], [SKYWARD_HARP, 70, 4])
+    expect(planFor(c, { ...DEFAULT_TARGET, weapon: 80 }, {}, MONDAY).weapon).toEqual({ target: 80, phase: { from: 4, to: 5 } })
+    expect(planFor(c, { ...DEFAULT_TARGET, weapon: 60 }, {}, MONDAY).weapon?.target).toBe(70)
+    const dull = withWeapon(80, [9, 9, 9], [DULL_BLADE, 40, 1])
+    expect(planFor(dull, { ...DEFAULT_TARGET, weapon: 90 }, {}, MONDAY).weapon?.target).toBe(70)
+    expect(effectiveTarget(c, { ...DEFAULT_TARGET, weapon: 80 }).weapon).toBe(80)
+  })
+
   it('works without a weapon (showcases cached before weapons)', () => {
     const plan = planFor(withWeapon(90, [9, 9, 9], null), DEFAULT_TARGET, {}, MONDAY)
     expect(plan.weapon).toBeNull()

@@ -24,6 +24,10 @@ export function TargetDialog({ character: c, name, target, t, onSave, onClose }:
   const titleId = useId()
   const [level, setLevel] = useState(target.level)
   const [talents, setTalents] = useState<TargetLevels['talents']>(target.talents)
+  /** null: the weapon follows the character's level goal. */
+  const [weapon, setWeapon] = useState<number | null>(target.weapon ?? null)
+  const w = c.weapon
+  const weaponLevels = w ? [...new Set([w.level, ...LEVEL_STEPS.filter((l) => l > w.level && l <= w.maxLevel)])] : []
 
   // No close() in cleanup: it would fire `close` -> onClose and unmount the
   // dialog right after StrictMode's re-run. Removing the element closes it.
@@ -52,7 +56,7 @@ export function TargetDialog({ character: c, name, target, t, onSave, onClose }:
     <dialog ref={ref} className="sheet" aria-labelledby={titleId}
       onClose={onClose}
       onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close() }}>
-      <form method="dialog" className="sheet__body" onSubmit={() => onSave({ level, talents })}>
+      <form method="dialog" className="sheet__body" onSubmit={() => onSave({ level, talents, ...(weapon !== null && { weapon }) })}>
         <header className="sheet__head">
           <img src={c.iconUrl} alt="" width={48} height={48} />
           <div>
@@ -93,6 +97,24 @@ export function TargetDialog({ character: c, name, target, t, onSave, onClose }:
             </div>
           </div>
         ))}
+
+        {w && weaponLevels.length > 1 && (
+          <fieldset className="sheet__field">
+            <legend>{t.targetWeapon(w.name[t.lang])}</legend>
+            <div className="seg">
+              <label className="seg__opt seg__opt--text">
+                <input type="radio" name="weapon" checked={weapon === null} onChange={() => setWeapon(null)} />
+                <span>{t.weaponFollows}</span>
+              </label>
+              {weaponLevels.map((l) => (
+                <label key={l} className="seg__opt">
+                  <input type="radio" name="weapon" value={l} checked={weapon === l} onChange={() => setWeapon(l)} />
+                  <span>{l}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
 
         <footer className="sheet__foot">
           <button type="button" className="btn-link" onClick={() => { onSave(null); ref.current?.close() }}>{t.targetReset}</button>

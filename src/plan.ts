@@ -8,7 +8,12 @@ import {
 } from './lib/game'
 
 /** Goal for one character: level, and normal attack / skill / burst levels. */
-export type TargetLevels = { level: number; talents: [number, number, number] }
+export type TargetLevels = {
+  level: number
+  talents: [number, number, number]
+  /** Weapon level goal; absent = follow the character's level goal. */
+  weapon?: number
+}
 export const DEFAULT_TARGET: TargetLevels = { level: 90, talents: [9, 9, 9] }
 /** Levels a target can name: ascension caps, where materials change. */
 export const LEVEL_STEPS = [20, 40, 50, 60, 70, 80, 90]
@@ -22,6 +27,7 @@ export function effectiveTarget(c: Character, t: TargetLevels | undefined): Targ
   return {
     level: Math.max(c.level, base.level),
     talents: base.talents.map((v, i) => Math.max(c.talents[i], v)) as TargetLevels['talents'],
+    ...(base.weapon !== undefined && { weapon: base.weapon }),
   }
 }
 
@@ -160,12 +166,12 @@ export function planFor(
       for (const [id, n] of talentLevelCost(character.key, i, l).items) allNeed.set(id, (allNeed.get(id) ?? 0) + n)
     }
   }
-  // Weapon: levelled with the character, up to its own cap. Its items share the
+  // Weapon: its own goal if set, else the character's, up to the weapon's cap. Its items share the
   // stock (enemy drops overlap with the character's), so they join one list.
   const w = character.weapon
   let weapon: Plan['weapon'] = null
   if (w) {
-    const goal = Math.max(w.level, Math.min(target.level, w.maxLevel))
+    const goal = Math.max(w.level, Math.min(target.weapon ?? target.level, w.maxLevel))
     weapon = { target: goal, phase: { from: w.ascension, to: Math.max(w.ascension, phaseFor(goal)) } }
     for (const p of weaponAscensionCost(w.id).slice(weapon.phase.from, weapon.phase.to)) {
       mora += p.mora
