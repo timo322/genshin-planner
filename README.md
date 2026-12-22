@@ -91,7 +91,7 @@ Node 22.19 ou plus.
 ```bash
 npm install
 npm run dev          # http://localhost:5173, Worker compris
-npm test             # 69 tests : calculs du jeu, reset, résine, rappel, fusion, armes et sync
+npm test             # calculs du jeu, reset, résine, rappel, fusion, armes, sync, routes et validation des guides
 npm run test:e2e     # parcours dans le navigateur (mobile et ordinateur), hors ligne compris
 npm run data         # régénère game-data.json après une mise à jour du jeu
 npm run guides       # vérifie et écrit les guides (après une modification de scripts/guides/)
