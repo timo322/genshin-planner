@@ -57,7 +57,7 @@ function build(name, g) {
   const cons = g.cons.trim().split(/\s+/)
   if (cons.length !== 6 || !cons.every((c) => IMPACT.has(c))) fail(where('cons: six of low|mid|high|key'))
   const guide = {
-    version: VERSION,
+    version: g.version ?? VERSION,
     role: pair(g.role, where('role')),
     dps: g.dps.map((d, i) => pair(d, where(`dps ${i}`))),
     teams: g.teams.map((t, i) => {
@@ -69,14 +69,17 @@ function build(name, g) {
     combo: { steps: g.combo[0].map((s) => step(s, where('combo'))), note: pair(g.combo[1], where('combo note')) },
     constellations: cons.map((impact, i) => {
       const note = g.consNotes?.[i + 1]
-      return { c: i + 1, impact, ...(note && { note: pair(note, where(`C${i + 1}`)) }) }
+      const gain = g.consGains?.[i + 1]
+      return { c: i + 1, impact, ...(note && { note: pair(note, where(`C${i + 1}`)) }), ...(gain && { gain: { value: gain, source: 0 } }) }
     }),
     weapons: g.weapons.map(([wname, impact, ...rest]) => {
       const id = weaponIds.get(wname)
       if (!id) fail(where(`unknown weapon "${wname}"`))
       if (!IMPACT.has(impact)) fail(where(`${wname}: impact`))
       const note = rest.find(Array.isArray)
-      return { id, impact, ...(rest.includes('sig') && { signature: true }), ...(note && { note: pair(note, where(wname)) }) }
+      // A figure quoted from the first source (KQM), e.g. { gain: '+30 %' }.
+      const gain = rest.find((r) => r && typeof r === 'object' && !Array.isArray(r))?.gain
+      return { id, impact, ...(rest.includes('sig') && { signature: true }), ...(note && { note: pair(note, where(wname)) }), ...(gain && { gain: { value: gain, source: 0 } }) }
     }),
     sources: sources(name),
   }

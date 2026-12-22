@@ -43,7 +43,7 @@ export function GuideSections({ charKey, t }: { charKey: string; t: Dict }) {
 
       {profile && <Constellations profile={profile} guide={guide} t={t} />}
 
-      {guide && (
+      {guide && guide.weapons.length > 0 && (
         <Section title={t.guide.weapons}>
           <ul className="gweapons">{guide.weapons.map((w) => {
             const info = weaponSummary(w.id)

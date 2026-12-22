@@ -110,3 +110,11 @@ test('a profile deep link opens directly, gold frame for 5 stars', async ({ page
   await page.goBack()
   await expect(page.locator('.card')).toHaveCount(8)
 })
+
+test('a character outside the showcase still has a profile and guide', async ({ page }) => {
+  await openSample(page)
+  await page.goto('/perso/10000023')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Xiangling')
+  await expect(page.locator('.profile__note')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Équipes' })).toBeVisible()
+})

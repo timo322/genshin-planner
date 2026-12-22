@@ -770,3 +770,4 @@ a.member__face:hover span { color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   .combo__step { animation: none; }
 }
+.profile__note { padding: 12px 16px; border-radius: var(--radius-sm); background: var(--surface); color: var(--ink-2); font-size: .92rem; }

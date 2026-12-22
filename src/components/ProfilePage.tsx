@@ -1,12 +1,12 @@
 import { useEffect } from 'react'
 import type { Dict } from '../i18n'
-import { profileOf } from '../lib/gameData'
+import { characterSummary, profileOf } from '../lib/gameData'
 import { goToday } from '../lib/route'
 import type { Plan } from '../plan'
 import { GuideSections } from './GuideSections'
 import { RarityCard } from './RarityCard'
 
-type Props = { plan: Plan | undefined; t: Dict }
+type Props = { charKey: string; plan: Plan | undefined; t: Dict }
 
 function BackLink({ t }: { t: Dict }) {
   return (
@@ -22,8 +22,12 @@ function BackLink({ t }: { t: Dict }) {
   )
 }
 
-export function ProfilePage({ plan, t }: Props) {
-  const c = plan?.character
+export function ProfilePage({ charKey, plan, t }: Props) {
+  // Any character has a profile; the plan part only exists for showcase ones.
+  const c = plan?.character ?? (() => {
+    const s = characterSummary(charKey)
+    return s && { ...s, key: charKey, level: 0, talents: [] as number[], weapon: null }
+  })()
   const profile = c ? profileOf(c.key) : null
   const name = c?.name[t.lang]
 
@@ -34,7 +38,7 @@ export function ProfilePage({ plan, t }: Props) {
     return () => { document.title = before }
   }, [name, t.appName])
 
-  if (!plan || !c || !profile || !name) {
+  if (!c || !profile || !name) {
     return (
       <section className="profile profile--missing">
         <BackLink t={t} />
@@ -43,10 +47,9 @@ export function ProfilePage({ plan, t }: Props) {
     )
   }
 
-  const { target } = plan
   const title = profile.title?.[t.lang]
   const region = profile.region?.[t.lang]
-  const pct = Math.round(plan.progress * 100)
+  const pct = plan ? Math.round(plan.progress * 100) : 0
   const w = c.weapon
 
   return (
@@ -69,6 +72,7 @@ export function ProfilePage({ plan, t }: Props) {
             {region && <li className="chip">{region}</li>}
           </ul>
 
+          {plan ? (<>
           <dl className="profile__stats">
             <div>
               <dt>{t.profile.now}</dt>
@@ -77,8 +81,8 @@ export function ProfilePage({ plan, t }: Props) {
             </div>
             <div>
               <dt>{t.profile.goal}</dt>
-              <dd>{t.level(target.level, target.level)}</dd>
-              <dd className="profile__sub">{t.talents} {target.talents.join(' / ')}</dd>
+              <dd>{t.level(plan.target.level, plan.target.level)}</dd>
+              <dd className="profile__sub">{t.talents} {plan.target.talents.join(' / ')}</dd>
             </div>
             <div className="profile__weapon">
               <dt>{t.profile.equipped}</dt>
@@ -101,6 +105,7 @@ export function ProfilePage({ plan, t }: Props) {
               <i style={{ width: `${pct}%` }} />
             </div>
           </div>
+          </>) : <p className="profile__note">{t.profile.notFound}</p>}
         </div>
       </div>
       <GuideSections charKey={c.key} t={t} />

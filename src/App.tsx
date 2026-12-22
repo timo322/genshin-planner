@@ -155,7 +155,7 @@ export default function App() {
           <Onboarding t={t} onUid={setUid} onSample={() => setUid(SAMPLE_UID)} />
         ) : route.name === 'profile' ? (
           plans.length > 0 || showcase.status !== 'loading'
-            ? <ProfilePage plan={plans.find((p) => p.character.key === route.key)} t={t} />
+            ? <ProfilePage charKey={route.key} plan={plans.find((p) => p.character.key === route.key)} t={t} />
             : <p className="profile__loading" aria-busy="true">{t.loading}</p>
         ) : (
           <>
