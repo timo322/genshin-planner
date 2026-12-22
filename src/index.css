@@ -392,6 +392,10 @@ button.pill:active { transform: scale(.97); }
 .mat__count input::-webkit-inner-spin-button, .mat__count input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .mat__count input:hover { border-color: var(--ink-3); }
 .mat__count input:focus-visible { outline: 3px solid var(--el); outline-offset: 1px; background: var(--surface-2); }
+.mat__tag--today { border-color: color-mix(in oklab, var(--el) 55%, var(--line)); color: var(--ink-2); }
+.card__weapon { display: flex; align-items: center; gap: 10px; margin: 2px 0 6px; font-size: .9rem; }
+.card__weapon-name { flex: 1; min-width: 0; color: var(--ink); font-weight: 700; line-height: 1.2; }
+.card__weapon-lv { color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mat__tag--fused { border-color: color-mix(in oklab, var(--ok) 45%, var(--line)); color: var(--ok); }
 .mat--ok .mat__name { color: var(--ink-3); }
 .mat--ok .mat__count input { border-color: color-mix(in oklab, var(--el) 60%, transparent); color: var(--el); }

@@ -1,4 +1,7 @@
-import { TALENT_MORA, ascensionCost, fusionChain, talentLevelCost, type BookSeries, type Character } from './lib/gameData'
+import {
+  TALENT_MORA, ascensionCost, fusionChain, material, talentLevelCost, weaponAscensionCost,
+  type BookSeries, type Character,
+} from './lib/gameData'
 import {
   TIERS, daysToFinish, daysUntilOpen, deficit, isOpen, levelBook, toEquivalent, zero,
   type Tier, type TierCounts,
@@ -37,7 +40,7 @@ export type BookPlan = {
 export type Plan = {
   character: Character
   target: TargetLevels
-  /** Some missing book can be farmed today. */
+  /** Something missing can be farmed today: books, or a weapon domain material. */
   openToday: boolean
   /** Days until a domain with missing books reopens, when none is open today. */
   reopensIn: number
@@ -54,6 +57,10 @@ export type Plan = {
    * drops, weekly boss, crown). One line per id, since both draw on one stock.
    */
   materials: MaterialLine[]
+  /** Equipped weapon's level goal (the character's, capped by the weapon) and phases, when known. */
+  weapon: { target: number; phase: { from: number; to: number } } | null
+  /** Weapon domain materials still missing whose domain is open today. */
+  weaponToday: number
   /** Phase now and phase the target level requires. */
   phase: { from: number; to: number }
   /** Mora for the remaining ascensions plus talent level-ups (not character EXP). */
@@ -62,7 +69,11 @@ export type Plan = {
 }
 
 /** `missing` counts what lower tiers cannot cover by fusion (3 -> 1), like books. */
-export type MaterialLine = { id: number; need: number; owned: number; missing: number }
+export type MaterialLine = {
+  id: number; need: number; owned: number; missing: number
+  /** Weapon domain material whose domain is open today. */
+  domainToday?: boolean
+}
 
 /** Lines for a need map, each fusion chain kept together, lowest tier first. */
 function materialLines(need: Map<number, number>, stock: Record<string, number>): MaterialLine[] {
@@ -149,13 +160,31 @@ export function planFor(
       for (const [id, n] of talentLevelCost(character.key, i, l).items) allNeed.set(id, (allNeed.get(id) ?? 0) + n)
     }
   }
-  const materials = materialLines(allNeed, stock)
-  // Nothing left to farm: books, level, and every other material in stock.
-  const done = missingEq === 0 && levelDone && materials.every((m) => m.missing === 0)
+  // Weapon: levelled with the character, up to its own cap. Its items share the
+  // stock (enemy drops overlap with the character's), so they join one list.
+  const w = character.weapon
+  let weapon: Plan['weapon'] = null
+  if (w) {
+    const goal = Math.max(w.level, Math.min(target.level, w.maxLevel))
+    weapon = { target: goal, phase: { from: w.ascension, to: Math.max(w.ascension, phaseFor(goal)) } }
+    for (const p of weaponAscensionCost(w.id).slice(weapon.phase.from, weapon.phase.to)) {
+      mora += p.mora
+      for (const [id, n] of p.items) allNeed.set(id, (allNeed.get(id) ?? 0) + n)
+    }
+  }
+  const domainOpen = (id: number) => {
+    const days = material(id)?.days
+    return days !== undefined && (weekday === 0 || days.includes(weekday))
+  }
+  const materials = materialLines(allNeed, stock).map((m) => (domainOpen(m.id) ? { ...m, domainToday: true } : m))
+  const weaponToday = materials.filter((m) => m.missing > 0 && m.domainToday).length
+  const weaponDone = !w || !weapon || w.level >= weapon.target
+  // Nothing left to farm: books, levels, and every other material in stock.
+  const done = missingEq === 0 && levelDone && weaponDone && materials.every((m) => m.missing === 0)
   return {
     character,
     target,
-    openToday: today !== undefined,
+    openToday: today !== undefined || weaponToday > 0,
     reopensIn: today || left.length === 0 ? 0 : Math.min(...left.map((b) => b.reopensIn)),
     books,
     focus: today && focusTier ? { series: today.series, tier: focusTier } : null,
@@ -164,6 +193,8 @@ export function planFor(
     eta: Math.max(0, ...left.map((b) => daysToFinish(toEquivalent(b.missing), b.series, weekday))),
     ascension,
     materials,
+    weapon,
+    weaponToday,
     phase,
     mora,
     done,
@@ -172,7 +203,7 @@ export function planFor(
 
 /** Farmable today first (closest to goal first), then by reopening day, finished last. */
 export function sortPlans(plans: Plan[]): Plan[] {
-  const rank = (p: Plan) => (p.done ? 2 : p.openToday && p.focus ? 0 : 1)
+  const rank = (p: Plan) => (p.done ? 2 : p.openToday ? 0 : 1)
   return [...plans].sort(
     (a, b) => rank(a) - rank(b) || a.reopensIn - b.reopensIn || b.progress - a.progress,
   )

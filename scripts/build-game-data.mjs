@@ -222,6 +222,37 @@ for (const [key, entry] of Object.entries(enka)) {
 }
 skipped.splice(0, skipped.length, ...skipped.filter((n) => !Object.values(TRAVELERS).includes(n)))
 
+// Weapons: ascension costs per phase (4 phases for 1-2 star weapons, 6 above),
+// and the weekdays of each weapon domain material, encoded like book series.
+const weapons = {}
+const WEAPON_MAT = 'Weapon Ascension Material'
+for (const name of g.weapons('names', { matchCategories: true })) {
+  const w = g.weapons(name)
+  if (!w?.costs || !w.images?.filename_icon) continue
+  const phases = Object.keys(w.costs).filter((k) => /^ascend\d$/.test(k)).length
+  if (phases !== (w.rarity <= 2 ? 4 : 6)) fail(`${name}: ${phases} ascension phases`)
+  const ascension = []
+  for (let phase = 1; phase <= phases; phase++) {
+    const items = w.costs[`ascend${phase}`]
+    ascension.push({
+      mora: items.find((x) => x.id === MORA)?.count ?? 0,
+      items: items.filter((x) => x.id !== MORA).map((x) => {
+        material(x.id, x.name)
+        const m = g.materials(x.name)
+        if (m?.typeText === WEAPON_MAT && !materials[x.id].days) {
+          const days = (m.daysOfWeek ?? []).filter((d) => d !== 'Sunday').map((d) => DAY[d])
+          if (days.length !== 2 || days.some((d) => !d)) fail(`${x.name} days ${m.daysOfWeek}`)
+          materials[x.id].days = days
+        }
+        return [x.id, x.count]
+      }),
+    })
+  }
+  const fr = g.weapons(name, { resultLanguage: 'French' })
+  weapons[w.id] = { name: { en: w.name, fr: fr?.name ?? w.name }, rarity: w.rarity, icon: w.images.filename_icon, ascension }
+}
+if (Object.keys(weapons).length < 150) fail(`only ${Object.keys(weapons).length} weapons`)
+
 // Alchemy: an item made from 3 of the tier below (gems, enemy drops). The app
 // carries a lower tier's surplus up, as it does for books.
 for (const [id, m] of Object.entries(materials)) {
@@ -238,9 +269,9 @@ for (const e of elements) {
 
 await writeFile(
   OUT,
-  JSON.stringify({ source: `genshin-db@${gdbVersion} + Enka characters.json`, talentMora, series, materials, characters }) + '\n',
+  JSON.stringify({ source: `genshin-db@${gdbVersion} + Enka characters.json`, talentMora, series, materials, characters, weapons }) + '\n',
 )
 console.log(
-  `game-data.json: ${Object.keys(characters).length} characters, ${Object.keys(series).length} book series, ${Object.keys(materials).length} materials.` +
+  `game-data.json: ${Object.keys(characters).length} characters, ${Object.keys(weapons).length} weapons, ${Object.keys(series).length} book series, ${Object.keys(materials).length} materials.` +
     (skipped.length ? ` Skipped: ${skipped.join(', ')}.` : ''),
 )

@@ -30,6 +30,7 @@ export function MaterialRow({ line, t, onSet }: Props) {
       <span className="mat__name">
         {name}
         {info?.weekly && <span className="mat__tag" title={t.weeklyHint}>{t.weekly}</span>}
+        {line.domainToday && !ok && <span className="mat__tag mat__tag--today">{t.domainToday}</span>}
         {fused > 0 && <span className="mat__tag mat__tag--fused" title={t.fusedHint}>{t.fused(fused)}</span>}
       </span>
       <span className="mat__count">

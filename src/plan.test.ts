@@ -197,3 +197,54 @@ describe('Travelers', () => {
     expect(planFor(c, DEFAULT_TARGET, {}, MONDAY).reopensIn).toBe(1)
   })
 })
+
+describe('weapons', () => {
+  const SKYWARD_HARP = 15501 // Boreal Wolf materials (Tue/Fri)
+  const DULL_BLADE = 11101 // 1 star: caps at 70
+  const NOSTALGIA = 114008
+  const withWeapon = (level: number, talents: number[], weapon: [number, number, number] | null) => {
+    const order = (data.characters as Record<string, { skillOrder: number[] | null }>)[KLEE].skillOrder!
+    const c = toCharacter({
+      id: KLEE, level, ascension: phaseFor(level), skills: Object.fromEntries(order.map((s, i) => [s, talents[i]])),
+      weapon: weapon ? { id: weapon[0], level: weapon[1], ascension: weapon[2] } : undefined,
+    })
+    if (!c) throw new Error('no Klee')
+    return c
+  }
+
+  it('adds the weapon phases up to the character level goal', () => {
+    const plan = planFor(withWeapon(90, [9, 9, 9], [SKYWARD_HARP, 80, 5]), DEFAULT_TARGET, {}, MONDAY)
+    expect(plan.weapon).toEqual({ target: 90, phase: { from: 5, to: 6 } })
+    expect(plan.materials.find((m) => m.id === NOSTALGIA)?.need).toBe(6)
+    expect(plan.mora).toBe(65000)
+  })
+
+  it('caps 1-2 star weapons at 70', () => {
+    const plan = planFor(withWeapon(90, [9, 9, 9], [DULL_BLADE, 70, 4]), DEFAULT_TARGET, {}, MONDAY)
+    expect(plan.weapon?.target).toBe(70)
+    expect(plan.materials).toEqual([])
+    expect(plan.done).toBe(true)
+  })
+
+  it('counts its domain material as farmable on its days only', () => {
+    const c = withWeapon(90, [9, 9, 9], [SKYWARD_HARP, 80, 5])
+    expect(planFor(c, DEFAULT_TARGET, {}, MONDAY)).toMatchObject({ openToday: false, weaponToday: 0 })
+    const tuesday = planFor(c, DEFAULT_TARGET, {}, TUESDAY)
+    expect(tuesday).toMatchObject({ openToday: true, weaponToday: 1 })
+    expect(tuesday.materials.find((m) => m.id === NOSTALGIA)?.domainToday).toBe(true)
+  })
+
+  it('is not done until the weapon reaches its goal, even with every material', () => {
+    const c = withWeapon(90, [9, 9, 9], [SKYWARD_HARP, 80, 5])
+    const all = { [materialKey(NOSTALGIA)]: 6, [materialKey(112022)]: 27, [materialKey(112013)]: 18 }
+    const plan = planFor(c, DEFAULT_TARGET, all, MONDAY)
+    expect(plan.materials.every((m) => m.missing === 0)).toBe(true)
+    expect(plan.done).toBe(false)
+  })
+
+  it('works without a weapon (showcases cached before weapons)', () => {
+    const plan = planFor(withWeapon(90, [9, 9, 9], null), DEFAULT_TARGET, {}, MONDAY)
+    expect(plan.weapon).toBeNull()
+    expect(plan.done).toBe(true)
+  })
+})

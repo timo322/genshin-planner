@@ -15,6 +15,8 @@ export type ShowcaseCharacter = {
   id: number
   /** Skill depot: tells a Traveler's element apart. */
   depot: number
+  /** Equipped weapon: item id, level and ascension phase. */
+  weapon?: { id: number; level: number; ascension: number }
   level: number
   ascension: number
   /** Talent levels keyed by Enka skill id, before constellation bonuses. */
@@ -32,6 +34,7 @@ type EnkaAvatar = {
   skillDepotId: number
   propMap?: Record<string, { val?: string }>
   skillLevelMap?: Record<string, number>
+  equipList?: { itemId: number; weapon?: { level?: number; promoteLevel?: number } }[]
 }
 
 type EnkaResponse = {
@@ -82,13 +85,17 @@ app.get('/api/showcase/:uid', async (c) => {
   const body: ShowcaseResponse = {
     uid,
     nickname: raw.playerInfo?.nickname ?? '',
-    characters: avatars.map((a) => ({
-      id: a.avatarId,
-      depot: a.skillDepotId,
-      level: Number(a.propMap?.['4001']?.val ?? 1),
-      ascension: Number(a.propMap?.['1002']?.val ?? 0),
-      skills: a.skillLevelMap ?? {},
-    })),
+    characters: avatars.map((a) => {
+      const w = a.equipList?.find((e) => e.weapon)
+      return {
+        id: a.avatarId,
+        depot: a.skillDepotId,
+        level: Number(a.propMap?.['4001']?.val ?? 1),
+        ascension: Number(a.propMap?.['1002']?.val ?? 0),
+        skills: a.skillLevelMap ?? {},
+        weapon: w && { id: w.itemId, level: w.weapon?.level ?? 1, ascension: w.weapon?.promoteLevel ?? 0 },
+      }
+    }),
   }
 
   const ttl = Math.max(MIN_TTL, Math.round(raw.ttl ?? MIN_TTL))

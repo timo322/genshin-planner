@@ -36,11 +36,16 @@ export type MaterialData = {
   weekly?: boolean
   /** Crafted from 3 of this item (the tier below). */
   from?: number
+  /** Weapon domain material: its two weekdays (1 = Monday), open on Sunday too. */
+  days?: number[]
 }
+
+type WeaponData = { name: Named; rarity: number; icon: string; ascension: AscensionPhase[] }
 
 const SERIES = data.series as Record<BookSeries, SeriesData>
 const CHARACTERS = data.characters as unknown as Record<string, CharacterData>
 const MATERIALS = data.materials as Record<string, MaterialData>
+const WEAPONS = data.weapons as unknown as Record<string, WeaponData>
 /** Mora to raise one talent from L to L+1, indexed by L - 1. */
 export const TALENT_MORA: number[] = data.talentMora
 
@@ -94,6 +99,8 @@ export type Character = {
   /** Normal attack, skill, burst levels (without constellation bonus). */
   talents: [number, number, number]
   iconUrl: string
+  /** Equipped weapon, when the showcase sends it and the data knows it. */
+  weapon: Weapon | null
 }
 
 /** One showcase entry as returned by the /api/showcase proxy. */
@@ -104,6 +111,36 @@ export type ShowcaseCharacter = {
   level: number
   ascension: number
   skills: Record<string, number>
+  /** Equipped weapon (absent in showcases cached before weapons were supported). */
+  weapon?: { id: number; level: number; ascension: number }
+}
+
+export type Weapon = {
+  id: number
+  name: Named
+  rarity: number
+  iconUrl: string
+  level: number
+  ascension: number
+  /** 70 for 1-2 star weapons, 90 above. */
+  maxLevel: number
+}
+
+export const weaponAscensionCost = (id: number) => WEAPONS[id].ascension
+
+/** Null when the weapon is newer than the last `npm run data`. */
+function toWeapon(w: ShowcaseCharacter['weapon']): Weapon | null {
+  const info = w && WEAPONS[w.id]
+  if (!w || !info) return null
+  return {
+    id: w.id,
+    name: info.name,
+    rarity: info.rarity,
+    iconUrl: iconUrl(info.icon),
+    level: w.level,
+    ascension: Math.max(0, Math.min(info.ascension.length, w.ascension)),
+    maxLevel: info.rarity <= 2 ? 70 : 90,
+  }
 }
 
 export type Showcase = { uid: string; nickname: string; characters: ShowcaseCharacter[] }
@@ -131,5 +168,6 @@ export function toCharacter(entry: ShowcaseCharacter): Character | null {
     ascension: Math.max(0, Math.min(6, entry.ascension)),
     talents: levels as [number, number, number],
     iconUrl: iconUrl(info.icon),
+    weapon: toWeapon(entry.weapon),
   }
 }

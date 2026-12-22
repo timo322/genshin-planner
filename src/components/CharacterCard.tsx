@@ -48,14 +48,15 @@ export function CharacterCard({ plan, rank, index, t, dayName, onAdd, customTarg
   const levelLeft = c.level < target.level
   let line: string
   if (plan.done) line = t.done
-  else if (talentsDone) line = matsMissing > 0 ? t.matsLeft(matsMissing) : t.ascReady
+  else if (talentsDone && plan.weaponToday === 0) line = matsMissing > 0 ? t.matsLeft(matsMissing) : t.ascReady
   else if (farmable && focusBook) line = t.missing(focusBook.missing[focus.tier], `${t.tier[focus.tier]} · ${seriesName(focus.series, t.lang)}`)
+  else if (plan.weaponToday > 0) line = t.weaponToday(plan.weaponToday)
   else line = t.backOn(seriesName(next?.series ?? books[0].series, t.lang), plan.reopensIn === 1 ? t.tomorrow : dayName(plan.reopensIn))
 
   return (
     <article
       data-id={c.id}
-      className={`card el-${c.element}${farmable ? '' : ' card--later'}${plan.done ? ' card--done' : ''}`}
+      className={`card el-${c.element}${plan.openToday ? '' : ' card--later'}${plan.done ? ' card--done' : ''}`}
       style={{ '--i': index } as React.CSSProperties}
     >
       <span className="card__rank" aria-hidden="true">{plan.done ? '✓' : rank}</span>
@@ -115,7 +116,8 @@ export function CharacterCard({ plan, rank, index, t, dayName, onAdd, customTarg
           ))}
         </div>
       )}
-      {!farmable && !plan.done && <p className="card__later">{talentsDone ? t.doneShort : t.nothingToday}</p>}
+      {/* With weapon materials open today, the status line already says what to farm. */}
+      {!farmable && !plan.done && plan.weaponToday === 0 && <p className="card__later">{talentsDone ? t.doneShort : t.nothingToday}</p>}
       {plan.done && <p className="card__later">{t.doneShort}</p>}
 
       {!plan.done && (
@@ -147,6 +149,15 @@ export function CharacterCard({ plan, rank, index, t, dayName, onAdd, customTarg
                 {t.materials}
                 {levelLeft && <span>{t.ascension} {t.phase(plan.phase.from, plan.phase.to)}</span>}
               </h4>
+              {c.weapon && plan.weapon && (
+                <p className="card__weapon">
+                  <img className={`mat__icon r${c.weapon.rarity}`} src={c.weapon.iconUrl} alt="" width={32} height={32} loading="lazy" decoding="async" />
+                  <span className="card__weapon-name">{c.weapon.name[t.lang]}</span>
+                  <span className="card__weapon-lv">
+                    {t.level(c.weapon.level, plan.weapon.target)}
+                  </span>
+                </p>
+              )}
               <ul>
                 {plan.materials.map((a) => (
                   <MaterialRow key={a.id} line={a} t={t}

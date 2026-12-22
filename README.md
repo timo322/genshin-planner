@@ -17,6 +17,7 @@
 - **Une carte par perso**, triée : farmable aujourd'hui d'abord, puis par jour de réouverture, terminés en dernier.
 - **Livres de talent** : ce qui manque, avec la fusion 3 → 1 vers le tier supérieur ; boutons +1 / +3 pendant le farm.
 - **Matériaux et mora** : pour l'élévation (gemmes, boss, spécialités locales) et les talents (butin de monstres, boss hebdo, couronnes), réunis sur une seule liste quand un objet sert aux deux, avec la fusion 3 → 1 des gemmes et du butin de monstres ; mora total.
+- **Arme équipée** : ses matériaux d'élévation (donjon d'arme, élites, monstres) jusqu'au niveau visé pour le perso, plafonné à 70 pour les armes 1-2★ ; les matériaux de donjon ouverts aujourd'hui sont signalés.
 - **Objectif par perso** : niveau et chaque talent séparément (préréglages Jouable / Fort / Max).
 - **Résine** : saisie une fois, l'app compte la recharge et affiche l'heure où elle sera pleine.
 - **Sync entre appareils** (optionnelle) : compte par e-mail sans mot de passe, fonctionne hors ligne.
@@ -53,7 +54,7 @@ Un appareil qui **rejoint** un compte voit ses valeurs passer après celles du c
 
 **Connexion par code ou par lien.** Le lien magique connecte le navigateur où l'e-mail est ouvert ; le code à 6 chiffres connecte l'appareil où on le tape (mail sur PC, app sur téléphone).
 
-**Données du jeu vérifiées au build.** `npm run data` lit genshin-db et le magasin public d'Enka, puis écrit `src/data/game-data.json` (124 persos, 24 séries de livres, 241 matériaux, noms FR/EN). Le script échoue si un coût ou un jour de donjon contredit ce que l'app suppose. Le Voyageur vient de gi.yatta.moe, talent par talent : ses livres tournent entre les trois séries d'une région, et l'attaque normale du Voyageur Géo utilise ceux de Mondstadt. Les portraits viennent d'Enka, les icônes d'objets de gi.yatta.moe : le magasin d'Enka n'a pas les matériaux récents.
+**Données du jeu vérifiées au build.** `npm run data` lit genshin-db et le magasin public d'Enka, puis écrit `src/data/game-data.json` (136 persos, 257 armes, 24 séries de livres, 444 matériaux, noms FR/EN). Le script échoue si un coût ou un jour de donjon contredit ce que l'app suppose. Le Voyageur vient de gi.yatta.moe, talent par talent : ses livres tournent entre les trois séries d'une région, et l'attaque normale du Voyageur Géo utilise ceux de Mondstadt. Les portraits et les armes viennent d'Enka, les icônes d'objets de gi.yatta.moe : le magasin d'Enka n'a pas les matériaux récents.
 
 **Mouvement utile.** Compteur qui roule au +1, cartes qui glissent vers leur nouvelle place quand l'ordre change (FLIP, une animation par carte même en cliquant vite), jauge de résine. `prefers-reduced-motion` coupe tout.
 
@@ -87,6 +88,7 @@ Puis ajouter l'URL du Worker dans Supabase → Authentication → URL Configurat
 
 - Voyageur Cryo non pris en charge : le magasin public d'Enka ne le connaît pas encore.
 - La fusion (3 → 1) est comptée sans son coût en mora.
+- L'arme suit l'objectif de niveau du perso : pas d'objectif séparé, ni de raffinement.
 - Le mora des livres d'EXP de personnage n'est pas inclus.
 - Enka ne voit que les 8 persos de la vitrine.
 
