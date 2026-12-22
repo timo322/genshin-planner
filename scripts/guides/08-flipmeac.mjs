@@ -34,8 +34,9 @@ export default {
       6: ['+20 % d’élévation pour toute l’équipe et une chance de balise supplémentaire. Équipe C6 : ×2,08 par rapport à C0.', '+20% Elevation for the whole team and a chance of an extra Beacon. C6 team: ×2.08 over C0.'],
     },
     weapons: [
+      ['Starsealed Edict', 'high', 'sig', ['Meilleure arme de Mitya, y compris hors-terrain dans l’équipe de Sandrone (4pcreverie).', 'Mitya’s best weapon, off-field in Sandrone’s team too (4pcreverie).'], { gain: ['+5,9 %', 1] }],
       ['Etherlight Spindlelute', 'mid', ['Arme utilisée dans toutes ses équipes chez FlipMeAC.', 'Weapon used in all his FlipMeAC teams.']],
-      ['Reliquary of Truth', 'mid', ['Hors-terrain dans l’équipe de Sandrone : meilleure arme hors signature (4pcreverie).', 'Off-field in Sandrone’s team: best weapon after his signature (4pcreverie).'], { gain: ['+2,1 %', 1] }],
+      ['Reliquary of Truth', 'mid', ['Hors-terrain dans l’équipe de Sandrone : meilleure arme après sa signature (4pcreverie).', 'Off-field in Sandrone’s team: best weapon after his signature (4pcreverie).'], { gain: ['+2,1 %', 1] }],
       ['Wandering Evenstar', 'mid', ['Référence (R1) du comparatif 4pcreverie ; R5 : +2,4 %.', 'Baseline (R1) of 4pcreverie’s comparison; R5: +2.4%.']],
       ['A Thousand Floating Dreams', 'mid', ['Valeur variable selon l’équipe.', 'Value varies with the team.'], { gain: ['+0,9 %', 1] }],
       ['Sacrificial Fragments', 'low', ['R5, arme de la bannière standard.', 'R5, standard banner weapon.'], { gain: ['−1,4 %', 1] }],
