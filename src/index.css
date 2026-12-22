@@ -392,6 +392,7 @@ button.pill:active { transform: scale(.97); }
 .mat__count input::-webkit-inner-spin-button, .mat__count input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .mat__count input:hover { border-color: var(--ink-3); }
 .mat__count input:focus-visible { outline: 3px solid var(--el); outline-offset: 1px; background: var(--surface-2); }
+.mat__tag--fused { border-color: color-mix(in oklab, var(--ok) 45%, var(--line)); color: var(--ok); }
 .mat--ok .mat__name { color: var(--ink-3); }
 .mat--ok .mat__count input { border-color: color-mix(in oklab, var(--el) 60%, transparent); color: var(--el); }
 .card__mora {

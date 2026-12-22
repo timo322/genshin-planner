@@ -222,6 +222,14 @@ for (const [key, entry] of Object.entries(enka)) {
 }
 skipped.splice(0, skipped.length, ...skipped.filter((n) => !Object.values(TRAVELERS).includes(n)))
 
+// Alchemy: an item made from 3 of the tier below (gems, enemy drops). The app
+// carries a lower tier's surplus up, as it does for books.
+for (const [id, m] of Object.entries(materials)) {
+  const recipe = g.crafts(m.name.en)?.recipe
+  if (recipe?.length === 1 && recipe[0].count === 3) m.from = recipe[0].id
+  else if (recipe && recipe.length === 1) fail(`${m.name.en}: craft from ${recipe[0].count}, app assumes 3`)
+}
+
 if (Object.keys(characters).length < 80) fail(`only ${Object.keys(characters).length} characters`)
 const elements = new Set(Object.values(characters).map((c) => c.element))
 for (const e of elements) {

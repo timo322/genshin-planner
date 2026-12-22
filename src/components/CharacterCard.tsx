@@ -44,7 +44,7 @@ export function CharacterCard({ plan, rank, index, t, dayName, onAdd, customTarg
     setFloats((f) => [...f, { id: Date.now() + Math.random(), n }])
   }
 
-  const matsMissing = plan.materials.filter((a) => a.owned < a.need).length
+  const matsMissing = plan.materials.filter((a) => a.missing > 0).length
   const levelLeft = c.level < target.level
   let line: string
   if (plan.done) line = t.done

@@ -13,7 +13,9 @@ export function MaterialRow({ line, t, onSet }: Props) {
   const info = material(line.id)
   const name = info?.name[t.lang] ?? String(line.id)
   const [draft, setDraft] = useState<string | null>(null)
-  const ok = line.owned >= line.need
+  const ok = line.missing === 0
+  // Part of the need covered by crafting surplus from the tier below.
+  const fused = Math.max(0, line.need - line.owned) - line.missing
 
   const commit = () => {
     if (draft === null) return
@@ -28,6 +30,7 @@ export function MaterialRow({ line, t, onSet }: Props) {
       <span className="mat__name">
         {name}
         {info?.weekly && <span className="mat__tag" title={t.weeklyHint}>{t.weekly}</span>}
+        {fused > 0 && <span className="mat__tag mat__tag--fused" title={t.fusedHint}>{t.fused(fused)}</span>}
       </span>
       <span className="mat__count">
         <input

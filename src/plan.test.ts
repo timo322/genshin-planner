@@ -86,6 +86,31 @@ describe('talent materials', () => {
   })
 })
 
+describe('material fusion', () => {
+  const [DIVINING, SEALED, FORBIDDEN] = [112008, 112009, 112010]
+  const line = (p: ReturnType<typeof planFor>, id: number) => p.materials.find((m) => m.id === id)!
+  const klee = () => character(KLEE, 90, 6, [1, 1, 1]) // 18 / 66 / 57 scrolls
+
+  it('carries a lower tier surplus up, 3 for 1', () => {
+    const stock = { [materialKey(DIVINING)]: 18 + 9, [materialKey(SEALED)]: 60 }
+    const plan = planFor(klee(), DEFAULT_TARGET, stock, MONDAY)
+    expect(line(plan, DIVINING).missing).toBe(0)
+    expect(line(plan, SEALED)).toMatchObject({ owned: 60, need: 66, missing: 3 }) // 9 spare -> 3
+  })
+
+  it('carries across two tiers and can finish a line by fusion alone', () => {
+    const stock = { [materialKey(DIVINING)]: 18, [materialKey(SEALED)]: 66 + 3 * 57, [materialKey(FORBIDDEN)]: 0 }
+    const plan = planFor(klee(), DEFAULT_TARGET, stock, MONDAY)
+    expect(line(plan, FORBIDDEN)).toMatchObject({ owned: 0, missing: 0 })
+  })
+
+  it('never carries down, and a shortfall stays put', () => {
+    const plan = planFor(klee(), DEFAULT_TARGET, { [materialKey(FORBIDDEN)]: 100 }, MONDAY)
+    expect(line(plan, DIVINING).missing).toBe(18)
+    expect(line(plan, SEALED).missing).toBe(66)
+  })
+})
+
 describe('targets', () => {
   it('never plans below what the character already has', () => {
     const c = character(XIAO, 90, 6, [10, 9, 5])

@@ -1,4 +1,4 @@
-import { TALENT_MORA, ascensionCost, talentLevelCost, type BookSeries, type Character } from './lib/gameData'
+import { TALENT_MORA, ascensionCost, fusionChain, talentLevelCost, type BookSeries, type Character } from './lib/gameData'
 import {
   TIERS, daysToFinish, daysUntilOpen, deficit, isOpen, levelBook, toEquivalent, zero,
   type Tier, type TierCounts,
@@ -61,14 +61,27 @@ export type Plan = {
   done: boolean
 }
 
-export type MaterialLine = { id: number; need: number; owned: number }
+/** `missing` counts what lower tiers cannot cover by fusion (3 -> 1), like books. */
+export type MaterialLine = { id: number; need: number; owned: number; missing: number }
 
-/** Lines for a need map: owned from stock, each family (shared id prefix) kept together. */
+/** Lines for a need map, each fusion chain kept together, lowest tier first. */
 function materialLines(need: Map<number, number>, stock: Record<string, number>): MaterialLine[] {
-  const families = [...new Set([...need.keys()].map((id) => Math.floor(id / 10)))]
-  return [...need]
-    .map(([id, n]) => ({ id, need: n, owned: stock[materialKey(id)] ?? 0 }))
-    .sort((a, b) => families.indexOf(Math.floor(a.id / 10)) - families.indexOf(Math.floor(b.id / 10)) || a.id - b.id)
+  const lines: MaterialLine[] = []
+  const seen = new Set<number>()
+  for (const id of need.keys()) {
+    const chain = fusionChain(id)
+    if (seen.has(chain[0])) continue
+    seen.add(chain[0])
+    let carry = 0
+    for (const tier of chain) {
+      const owned = stock[materialKey(tier)] ?? 0
+      const n = need.get(tier) ?? 0
+      const diff = owned + carry - n
+      if (n > 0) lines.push({ id: tier, need: n, owned, missing: Math.max(0, -diff) })
+      carry = diff > 0 ? Math.floor(diff / 3) : 0
+    }
+  }
+  return lines
 }
 
 /** Level cap of each ascension phase: phase p allows up to PHASE_CAP[p]. */
@@ -138,7 +151,7 @@ export function planFor(
   }
   const materials = materialLines(allNeed, stock)
   // Nothing left to farm: books, level, and every other material in stock.
-  const done = missingEq === 0 && levelDone && materials.every((m) => m.owned >= m.need)
+  const done = missingEq === 0 && levelDone && materials.every((m) => m.missing === 0)
   return {
     character,
     target,

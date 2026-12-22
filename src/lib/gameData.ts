@@ -34,6 +34,8 @@ export type MaterialData = {
   icon: string
   /** Weekly boss drop: limited by the weekly boss runs, not by resin alone. */
   weekly?: boolean
+  /** Crafted from 3 of this item (the tier below). */
+  from?: number
 }
 
 const SERIES = data.series as Record<BookSeries, SeriesData>
@@ -43,6 +45,16 @@ const MATERIALS = data.materials as Record<string, MaterialData>
 export const TALENT_MORA: number[] = data.talentMora
 
 export const material = (id: number) => MATERIALS[id]
+
+/** Fusion chain an item belongs to, lowest tier first (just [id] when it has none). */
+export function fusionChain(id: number): number[] {
+  let low = id
+  while (MATERIALS[low]?.from) low = MATERIALS[low].from!
+  const chain = [low]
+  for (let next = INTO.get(low); next !== undefined; next = INTO.get(next)) chain.push(next)
+  return chain
+}
+const INTO = new Map(Object.entries(MATERIALS).filter(([, m]) => m.from).map(([id, m]) => [m.from!, Number(id)]))
 /** Character portraits: Enka's UI store, which the showcase already relies on. */
 export const iconUrl = (icon: string) => `https://enka.network/ui/${icon}.png`
 /**

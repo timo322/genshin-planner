@@ -16,7 +16,7 @@
 - **Le jour de jeu, pas le jour civil** : reset à 04:00 heure du serveur, serveur déduit de l'UID.
 - **Une carte par perso**, triée : farmable aujourd'hui d'abord, puis par jour de réouverture, terminés en dernier.
 - **Livres de talent** : ce qui manque, avec la fusion 3 → 1 vers le tier supérieur ; boutons +1 / +3 pendant le farm.
-- **Matériaux et mora** : pour l'élévation (gemmes, boss, spécialités locales) et les talents (butin de monstres, boss hebdo, couronnes), réunis sur une seule liste quand un objet sert aux deux ; mora total.
+- **Matériaux et mora** : pour l'élévation (gemmes, boss, spécialités locales) et les talents (butin de monstres, boss hebdo, couronnes), réunis sur une seule liste quand un objet sert aux deux, avec la fusion 3 → 1 des gemmes et du butin de monstres ; mora total.
 - **Objectif par perso** : niveau et chaque talent séparément (préréglages Jouable / Fort / Max).
 - **Résine** : saisie une fois, l'app compte la recharge et affiche l'heure où elle sera pleine.
 - **Sync entre appareils** (optionnelle) : compte par e-mail sans mot de passe, fonctionne hors ligne.
@@ -83,7 +83,7 @@ Puis ajouter l'URL du Worker dans Supabase → Authentication → URL Configurat
 ## Limites connues
 
 - Voyageur Cryo non pris en charge : le magasin public d'Enka ne le connaît pas encore.
-- Pas de fusion entre tiers pour les gemmes ni le butin de monstres : chaque tier est compté à part.
+- La fusion (3 → 1) est comptée sans son coût en mora.
 - Le mora des livres d'EXP de personnage n'est pas inclus.
 - Enka ne voit que les 8 persos de la vitrine.
 
