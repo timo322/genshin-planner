@@ -159,7 +159,8 @@ button.pill:active { transform: scale(.97); }
 .hello h1::first-letter { text-transform: uppercase; }
 .hello p { color: var(--ink-2); font-size: 1.05rem; text-wrap: pretty; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 18px; }
+/* align-items: start: opening one card's details must not stretch its row neighbours. */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 18px; align-items: start; }
 
 /* ---------- Card ---------- */
 .card {
