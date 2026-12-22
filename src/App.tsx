@@ -1,0 +1,167 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { CharacterCard } from './components/CharacterCard'
+import { Onboarding } from './components/Onboarding'
+import { ResinPill } from './components/ResinPill'
+import { ShowcaseStatus } from './components/ShowcaseStatus'
+import { SAMPLE_UID } from './data/sample'
+import { DICTS, LOCALE, type Lang } from './i18n'
+import { gameWeekday, nextReset, serverFromUid, type ResinSnapshot } from './lib/game'
+import { toCharacter, type Character } from './lib/gameData'
+import { useShowcase } from './lib/showcase'
+import { stamp, useNow, useStock, useStored } from './lib/storage'
+import { useSync } from './lib/sync'
+import { Account } from './components/Account'
+import { effectiveTarget, planFor, sortPlans, type TargetLevels } from './plan'
+
+const defaultLang: Lang = navigator.language.startsWith('fr') ? 'fr' : 'en'
+
+export default function App() {
+  const [lang, setLang] = useStored<Lang>('gp.lang', defaultLang)
+  const [uid, setUidRaw] = useStored<string | null>('gp.uid', null)
+  const [resin, setResinRaw] = useStored<ResinSnapshot | null>('gp.resin', null)
+  // Synced values are stamped when changed here, so the newest edit wins across devices.
+  const setUid = useCallback((v: string | null) => { setUidRaw(v); stamp('uid') }, [setUidRaw])
+  const setResin = useCallback((v: ResinSnapshot | null) => { setResinRaw(v); stamp('resin') }, [setResinRaw])
+  const sync = useSync()
+  const { stock, add } = useStock()
+  // Per-character goals, keyed by character id; missing = default 90 / 9-9-9.
+  const [targets, setTargets] = useStored<Record<string, TargetLevels>>('gp.targets', {})
+  const setTarget = useCallback(
+    (id: string, next: TargetLevels | null) => {
+      stamp(`target:${id}`)
+      setTargets((prev) => {
+        const out = { ...prev }
+        if (next) out[id] = next
+        else delete out[id]
+        return out
+      })
+    },
+    [setTargets],
+  )
+  const now = useNow()
+  const t = DICTS[lang]
+  const locale = LOCALE[lang]
+  const server = uid ? serverFromUid(uid) : null
+  const showcase = useShowcase(server ? uid : null)
+
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
+
+  const weekday = server ? gameWeekday(server, now) : now.getDay()
+  // 2024-01-07 was a Sunday: offset it to name any game weekday.
+  const dayName = (offset: number) =>
+    new Date(Date.UTC(2024, 0, 7 + ((weekday + offset) % 7))).toLocaleDateString(locale, { weekday: 'long', timeZone: 'UTC' })
+
+  const { characters, unsupported } = useMemo(() => {
+    const entries = showcase.data?.characters ?? []
+    const characters = entries.map(toCharacter).filter((c): c is Character => c !== null)
+    return { characters, unsupported: entries.length - characters.length }
+  }, [showcase.data])
+  const plans = useMemo(
+    () => sortPlans(characters.map((c) => planFor(c, effectiveTarget(c, targets[c.id]), stock, weekday))),
+    [characters, targets, stock, weekday],
+  )
+  const farmableCount = plans.filter((p) => p.openToday && p.focus).length
+  const totalMora = plans.reduce((sum, p) => sum + p.mora, 0)
+  const moraLabel = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(totalMora)
+
+  // When the ranking changes, slide each card from its old slot to its new one
+  // (FLIP). Slots use offsetLeft/Top, which ignore transforms, so a slide in
+  // flight never skews the measure; an interrupted slide restarts from where
+  // the card is drawn right now.
+  const gridRef = useRef<HTMLElement>(null)
+  const slots = useRef(new Map<string, { x: number; y: number }>())
+  const order = plans.map((p) => p.character.id).join()
+  useLayoutEffect(() => {
+    const grid = gridRef.current
+    if (!grid) return
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const next = new Map<string, { x: number; y: number }>()
+    grid.querySelectorAll<HTMLElement>('[data-id]').forEach((el) => {
+      const slot = { x: el.offsetLeft, y: el.offsetTop }
+      const old = slots.current.get(el.dataset.id!)
+      next.set(el.dataset.id!, slot)
+      if (!old || reduce || (old.x === slot.x && old.y === slot.y)) return
+      const t = getComputedStyle(el).transform
+      const drawn = new DOMMatrix(t === 'none' ? undefined : t)
+      el.getAnimations().forEach((a) => a.id === 'flip' && a.cancel())
+      const dx = old.x - slot.x + drawn.m41
+      const dy = old.y - slot.y + drawn.m42
+      el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
+        id: 'flip',
+        duration: 450,
+        easing: 'cubic-bezier(.2, .8, .2, 1)',
+      })
+    })
+    slots.current = next
+  }, [order])
+
+  const reset = server ? nextReset(server, now) : null
+  const resetMs = reset ? reset.getTime() - now.getTime() : 0
+  const resetLabel = `${Math.floor(resetMs / 3_600_000)} h ${String(Math.floor((resetMs % 3_600_000) / 60_000)).padStart(2, '0')}`
+
+  return (
+    <div className="app">
+      <header className="top">
+        <p className="brand">{t.appName}<span aria-hidden="true">·</span><em>{t.today}</em></p>
+        {server && (
+          <div className="top__tools">
+            <ResinPill snapshot={resin} now={now} locale={locale} t={t} onSet={setResin} />
+            <p className="pill pill--static">
+              <span className="pill__stack">
+                <small>{t.resetIn}</small>
+                <b className="pill__num pill__num--reset">{resetLabel}</b>
+              </span>
+            </p>
+          </div>
+        )}
+        {sync.enabled && <Account sync={sync} t={t} locale={locale} />}
+        <button type="button" className="lang" onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')}
+          aria-label={lang === 'fr' ? 'Switch to English' : 'Passer en français'}>
+          {lang === 'fr' ? 'EN' : 'FR'}
+        </button>
+      </header>
+
+      <main className="main">
+        {!server ? (
+          <Onboarding t={t} onUid={setUid} onSample={() => setUid(SAMPLE_UID)} />
+        ) : (
+          <>
+            <div className="banner">
+              <span>
+                {uid === SAMPLE_UID ? t.sampleBanner : showcase.data?.nickname ? t.showcaseOf(showcase.data.nickname) : `UID ${uid}`}
+              </span>
+              <span className="banner__uid">UID {uid} · {t.server[server]}</span>
+              <button type="button" className="btn-link" onClick={() => setUid(null)}>{t.changeUid}</button>
+            </div>
+            <ShowcaseStatus t={t} state={showcase} unsupported={unsupported} hasData={plans.length > 0} />
+            {plans.length > 0 && (
+              <>
+                <div className="hello">
+                  <h1>{t.greeting(dayName(0))}</h1>
+                  <p>{t.summary(farmableCount)} · {t.sortNote}</p>
+                  {totalMora > 0 && <p className="hello__mora" title={t.moraHint}>{t.moraTotal(moraLabel)}</p>}
+                </div>
+                <h2 className="sr-only-h">{t.yourCharacters}</h2>
+                <section className="grid" aria-label={t.yourCharacters} ref={gridRef}>
+                  {plans.map((p, i) => (
+                    <CharacterCard key={p.character.id} plan={p} rank={i + 1} index={i} t={t} dayName={dayName} onAdd={add}
+                      customTarget={p.character.id in targets} onTarget={(next) => setTarget(p.character.id, next)} />
+                  ))}
+                </section>
+              </>
+            )}
+            {plans.length === 0 && showcase.status === 'loading' && (
+              <section className="grid" aria-busy="true" aria-label={t.loading}>
+                {Array.from({ length: 8 }, (_, i) => <div key={i} className="card card--skeleton" style={{ '--i': i } as React.CSSProperties} />)}
+              </section>
+            )}
+          </>
+        )}
+      </main>
+
+      <footer className="foot">{t.disclaimer}</footer>
+    </div>
+  )
+}

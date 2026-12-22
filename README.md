@@ -1,0 +1,92 @@
+# Teyvat · Aujourd'hui
+
+**Que farmer aujourd'hui dans Genshin Impact ?** Entre ton UID : l'app lit les 8 persos de ta vitrine et te dit, pour chacun, ce que tu peux faire progresser aujourd'hui, ce qu'il manque et dans combien de jours ce sera fini.
+
+**En ligne : [genshin-planner.genshin-planner.workers.dev](https://genshin-planner.genshin-planner.workers.dev)**
+
+![Écran Aujourd'hui sur ordinateur](docs/aujourdhui-desktop.png)
+
+| Mobile | Objectif par perso | Détail du stock |
+|---|---|---|
+| ![Mobile](docs/aujourdhui-mobile.png) | ![Objectif](docs/objectif.png) | ![Stock](docs/detail-stock.png) |
+
+## Ce que fait l'app
+
+- **Import par UID** : la vitrine du joueur via Enka.Network (niveau, phase d'élévation, talents, portraits).
+- **Le jour de jeu, pas le jour civil** : reset à 04:00 heure du serveur, serveur déduit de l'UID.
+- **Une carte par perso**, triée : farmable aujourd'hui d'abord, puis par jour de réouverture, terminés en dernier.
+- **Livres de talent** : ce qui manque, avec la fusion 3 → 1 vers le tier supérieur ; boutons +1 / +3 pendant le farm.
+- **Élévation et mora** : gemmes, boss, spécialités locales et butin de monstres pour les phases restantes, mora total.
+- **Objectif par perso** : niveau et chaque talent séparément (préréglages Jouable / Fort / Max).
+- **Résine** : saisie une fois, l'app compte la recharge et affiche l'heure où elle sera pleine.
+- **Sync entre appareils** (optionnelle) : compte par e-mail sans mot de passe, fonctionne hors ligne.
+- **Français et anglais**, sombre, mobile et ordinateur, animations coupées si le système le demande.
+
+## Architecture
+
+```
+navigateur (React)                Cloudflare Worker (Hono)         services
+──────────────────                ────────────────────────         ────────
+écran Aujourd'hui ──/api/showcase/:uid──► proxy + cache 60 s ────► Enka.Network
+  │                                                                
+  ├─ game-data.json  ◄── généré au build depuis genshin-db (scripts/build-game-data.mjs)
+  ├─ localStorage    ◄── source de vérité, l'app marche sans réseau
+  └─ moteur de sync ─────────────── supabase-js ─────────────────► Supabase (Auth + Postgres, RLS)
+```
+
+Un seul Worker sert l'app statique et la route `/api/*`. Le navigateur ne peut pas appeler Enka directement (pas de CORS, User-Agent identifiant demandé) : le proxy valide l'UID, renvoie seulement ce que l'app lit et met la réponse en cache selon le TTL d'Enka.
+
+## Choix techniques
+
+**Local d'abord, sync ensuite.** Tout est dans `localStorage` ; Supabase n'est qu'une copie partagée. Sans configuration Supabase, le bouton de compte disparaît et l'app reste 100 % locale.
+
+**Deux règles de fusion, selon la nature de la donnée** ([src/lib/merge.ts](src/lib/merge.ts)) :
+- le **stock** est un journal d'ajouts (« +3 Philosophies »). Les appareils fusionnent par union sur l'identifiant de l'événement : deux +3 faits hors ligne donnent +6, jamais +3 ;
+- l'**UID**, la **résine** et chaque **objectif** sont des valeurs « dernière écriture gagne », horodatées clé par clé : changer Klee sur le téléphone et Xiao sur le PC garde les deux.
+
+Un appareil qui **rejoint** un compte voit ses valeurs passer après celles du compte : sinon l'UID saisi pour franchir l'accueil, plus récent, écrasait celui du compte. Les valeurs que le compte n'a pas encore y sont ajoutées.
+
+**Sécurité par ligne.** [supabase/migrations/0001_sync.sql](supabase/migrations/0001_sync.sql) active la RLS : chaque compte ne lit et n'écrit que ses lignes, le journal est en ajout seul, les visiteurs anonymes n'ont aucun droit. La clé dans l'app est la clé publique.
+
+**Connexion par code ou par lien.** Le lien magique connecte le navigateur où l'e-mail est ouvert ; le code à 6 chiffres connecte l'appareil où on le tape (mail sur PC, app sur téléphone).
+
+**Données du jeu vérifiées au build.** `npm run data` lit genshin-db et le magasin public d'Enka, puis écrit `src/data/game-data.json` (124 persos, 24 séries de livres, 197 matériaux, noms FR/EN). Le script échoue si un coût ou un jour de donjon contredit ce que l'app suppose.
+
+**Mouvement utile.** Compteur qui roule au +1, cartes qui glissent vers leur nouvelle place quand l'ordre change (FLIP, une animation par carte même en cliquant vite), jauge de résine. `prefers-reduced-motion` coupe tout.
+
+## Stack
+
+React 19 · TypeScript · Vite · Hono sur Cloudflare Workers · Supabase (Auth + Postgres) · Vitest
+
+## Lancer en local
+
+Node 22.19 ou plus.
+
+```bash
+npm install
+npm run dev          # http://localhost:5173, Worker compris
+npm test             # 47 tests : calculs du jeu, reset, résine, fusion et sync
+npm run data         # régénère game-data.json après une mise à jour du jeu
+```
+
+Pour la sync, copier `.env.example` en `.env.local` et y mettre l'URL et la clé **publique** d'un projet Supabase, après avoir exécuté `supabase/migrations/0001_sync.sql`. Ne jamais y mettre la clé `service_role`.
+
+## Déployer
+
+```bash
+npx wrangler login
+npm run deploy
+```
+
+Puis ajouter l'URL du Worker dans Supabase → Authentication → URL Configuration.
+
+## Limites connues
+
+- Voyageur non pris en charge (un jeu de talents par élément).
+- Matériaux de talent hors livres non comptés : butin de monstres, boss hebdo, couronnes. Pas de fusion pour les gemmes.
+- Le mora des livres d'EXP de personnage n'est pas inclus.
+- Enka ne voit que les 8 persos de la vitrine.
+
+---
+
+Application de fan non officielle, sans lien avec HoYoverse. Genshin Impact, ses personnages et ses images © HoYoverse. Données : [Enka.Network](https://enka.network), [genshin-db](https://github.com/theBowja/genshin-db).

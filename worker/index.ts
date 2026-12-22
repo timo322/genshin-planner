@@ -1,0 +1,101 @@
+import { Hono } from 'hono'
+
+// Enka.Network proxy. The browser cannot call Enka directly (no CORS, and Enka
+// asks clients for an identifying User-Agent), so the app goes through here.
+// Responses are trimmed to what the planner reads and cached for Enka's TTL.
+
+const app = new Hono()
+
+const UID_RE = /^[1-9]\d{8,9}$/
+const USER_AGENT = 'genshin-planner/0.1 (fan-made planner; +https://github.com)'
+const MIN_TTL = 60
+
+/** What the app consumes: one entry per showcased character. */
+export type ShowcaseCharacter = {
+  id: number
+  level: number
+  ascension: number
+  /** Talent levels keyed by Enka skill id, before constellation bonuses. */
+  skills: Record<string, number>
+}
+
+export type ShowcaseResponse = {
+  uid: string
+  nickname: string
+  characters: ShowcaseCharacter[]
+}
+
+type EnkaAvatar = {
+  avatarId: number
+  skillDepotId: number
+  propMap?: Record<string, { val?: string }>
+  skillLevelMap?: Record<string, number>
+}
+
+type EnkaResponse = {
+  ttl?: number
+  playerInfo?: { nickname?: string }
+  avatarInfoList?: EnkaAvatar[]
+}
+
+// Enka's documented status codes, mapped to stable codes the UI translates.
+const ENKA_ERRORS: Record<number, { status: 400 | 404 | 424 | 429 | 502 | 503; code: string }> = {
+  400: { status: 400, code: 'invalid_uid' },
+  404: { status: 404, code: 'not_found' },
+  424: { status: 424, code: 'maintenance' },
+  429: { status: 429, code: 'rate_limited' },
+  500: { status: 502, code: 'upstream' },
+  503: { status: 503, code: 'upstream' },
+}
+
+app.get('/api/showcase/:uid', async (c) => {
+  const uid = c.req.param('uid')
+  if (!UID_RE.test(uid)) return c.json({ error: 'invalid_uid' }, 400)
+
+  const cache = caches.default
+  const cacheKey = new Request(new URL(`/api/showcase/${uid}`, c.req.url).toString())
+  const hit = await cache.match(cacheKey)
+  if (hit) return hit
+
+  let upstream: Response
+  try {
+    upstream = await fetch(`https://enka.network/api/uid/${uid}/`, {
+      headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+      signal: AbortSignal.timeout(8000),
+    })
+  } catch {
+    return c.json({ error: 'upstream' }, 502)
+  }
+
+  if (!upstream.ok) {
+    const mapped = ENKA_ERRORS[upstream.status] ?? { status: 502, code: 'upstream' }
+    return c.json({ error: mapped.code }, mapped.status)
+  }
+
+  const raw = (await upstream.json()) as EnkaResponse
+  const avatars = raw.avatarInfoList ?? []
+  // A profile can be public with no character details shown.
+  if (avatars.length === 0) return c.json({ error: 'empty_showcase' }, 404)
+
+  const body: ShowcaseResponse = {
+    uid,
+    nickname: raw.playerInfo?.nickname ?? '',
+    characters: avatars.map((a) => ({
+      id: a.avatarId,
+      level: Number(a.propMap?.['4001']?.val ?? 1),
+      ascension: Number(a.propMap?.['1002']?.val ?? 0),
+      skills: a.skillLevelMap ?? {},
+    })),
+  }
+
+  const ttl = Math.max(MIN_TTL, Math.round(raw.ttl ?? MIN_TTL))
+  const res = new Response(JSON.stringify(body), {
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${ttl}` },
+  })
+  c.executionCtx.waitUntil(cache.put(cacheKey, res.clone()))
+  return res
+})
+
+app.all('/api/*', (c) => c.json({ error: 'not_found' }, 404))
+
+export default app

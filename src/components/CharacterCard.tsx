@@ -1,0 +1,163 @@
+import { useState } from 'react'
+import type { Dict } from '../i18n'
+import { TIERS, type Tier } from '../lib/game'
+import { seriesName } from '../lib/gameData'
+import { materialKey, stockKey, type Plan, type TargetLevels } from '../plan'
+import { TargetDialog } from './TargetDialog'
+import { MaterialRow } from './MaterialRow'
+import { Roll } from './Roll'
+
+type Props = {
+  plan: Plan
+  rank: number
+  index: number
+  t: Dict
+  dayName: (offset: number) => string
+  onAdd: (item: string, delta: number) => void
+  /** The player set this goal (vs the default 90 / 9-9-9). */
+  customTarget: boolean
+  onTarget: (next: TargetLevels | null) => void
+}
+
+type Float = { id: number; n: number }
+
+export function CharacterCard({ plan, rank, index, t, dayName, onAdd, customTarget, onTarget }: Props) {
+  const [editing, setEditing] = useState(false)
+  const { character: c, target, focus, missing, owned, need } = plan
+  const name = c.name[t.lang]
+  const series = seriesName(c.series, t.lang)
+  const itemName = (tier: Tier) => `${t.tier[tier]} · ${series}`
+  const farmable = plan.openToday && focus !== null
+  const talentsDone = focus === null
+
+  // Feedback for an addition: a "+n" chip that floats off the buttons and a
+  // glint across the progress bar. Both re-trigger on every press.
+  const [floats, setFloats] = useState<Float[]>([])
+  const [glint, setGlint] = useState(0)
+  const add = (item: string, n: number) => {
+    onAdd(item, n)
+    if (n <= 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    setGlint((g) => g + 1)
+    setFloats((f) => [...f, { id: Date.now() + Math.random(), n }])
+  }
+
+  const ascMissing = plan.ascension.filter((a) => a.owned < a.need).length
+  const levelLeft = c.level < target.level
+  let line: string
+  if (plan.done) line = t.done
+  else if (talentsDone) line = plan.ascensionReady ? t.ascReady : t.ascLeft(ascMissing)
+  else if (farmable) line = t.missing(missing[focus], itemName(focus))
+  else line = t.backOn(series, plan.reopensIn === 1 ? t.tomorrow : dayName(plan.reopensIn))
+
+  return (
+    <article
+      data-id={c.id}
+      className={`card el-${c.element}${farmable ? '' : ' card--later'}${plan.done ? ' card--done' : ''}`}
+      style={{ '--i': index } as React.CSSProperties}
+    >
+      <span className="card__rank" aria-hidden="true">{plan.done ? '✓' : rank}</span>
+      <div className="card__portrait" aria-hidden="true">
+        <Portrait src={c.iconUrl} initial={name[0]} />
+      </div>
+
+      <div className="card__plate">
+        <h3>{name}</h3>
+        <span className="card__ribbon">{t.element[c.element]}</span>
+      </div>
+      <button type="button" className={`card__goal${customTarget ? ' card__goal--custom' : ''}`}
+        onClick={() => setEditing(true)} aria-label={`${t.targetTitle(name)} · ${t.edit}`}>
+        <span>{t.level(c.level, target.level)}</span>
+        <span>
+          {t.talents} {c.talents.join('/')}
+          {c.talents.some((v, i) => v < target.talents[i]) && <> → {target.talents.join('/')}</>}
+        </span>
+        <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M11.3 2.3a1.6 1.6 0 0 1 2.3 2.3L5.5 12.7 2.5 13.5l.8-3z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/></svg>
+      </button>
+      {editing && (
+        <TargetDialog character={c} name={name} target={target} t={t}
+          onSave={onTarget} onClose={() => setEditing(false)} />
+      )}
+
+      <p className="card__line" aria-live="polite">{line}</p>
+      <div
+        className="card__progress"
+        role="progressbar"
+        aria-label={`${name} · ${t.talents}`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(plan.progress * 100)}
+      >
+        <i style={{ width: `${plan.progress * 100}%` }}>
+          {glint > 0 && <b key={glint} className="card__glint" />}
+        </i>
+      </div>
+
+      {farmable && focus && (
+        <div className="card__act">
+          <p className="card__count">
+            <b><Roll value={owned[focus]} /></b>
+            <span>/{need[focus]}</span>
+            <small title={t.etaHint}>{t.eta(plan.eta)}</small>
+          </p>
+          <button type="button" className="btn-add" onClick={() => add(stockKey(c, focus), 1)} aria-label={t.add(1, itemName(focus))}>+1</button>
+          <button type="button" className="btn-add" onClick={() => add(stockKey(c, focus), 3)} aria-label={t.add(3, itemName(focus))}>+3</button>
+          {floats.map((f) => (
+            <span key={f.id} className="card__float" aria-hidden="true"
+              onAnimationEnd={() => setFloats((all) => all.filter((x) => x.id !== f.id))}>
+              +{f.n}
+            </span>
+          ))}
+        </div>
+      )}
+      {!farmable && !plan.done && <p className="card__later">{talentsDone ? t.doneShort : t.nothingToday}</p>}
+      {plan.done && <p className="card__later">{t.doneShort}</p>}
+
+      {!plan.done && (
+        <details className="card__details">
+          <summary>{t.details}</summary>
+          {!talentsDone && <h4 className="card__section">{t.books}</h4>}
+          {!talentsDone && <ul>
+            {TIERS.filter((tier) => need[tier] > 0 || owned[tier] > 0).map((tier) => (
+              <li key={tier}>
+                <span className="card__tier">{t.tier[tier]}</span>
+                <span className="card__tiercount">
+                  <b><Roll value={owned[tier]} /></b>/{need[tier]}
+                </span>
+                <button type="button" className="btn-step" disabled={owned[tier] === 0}
+                  onClick={() => add(stockKey(c, tier), -1)} aria-label={t.remove(itemName(tier))}>−</button>
+                <button type="button" className="btn-step"
+                  onClick={() => add(stockKey(c, tier), 1)} aria-label={t.add(1, itemName(tier))}>+1</button>
+              </li>
+            ))}
+          </ul>}
+          {levelLeft && plan.ascension.length > 0 && (
+            <>
+              <h4 className="card__section">
+                {t.ascension} <span>{t.phase(plan.phase.from, plan.phase.to)}</span>
+              </h4>
+              <ul>
+                {plan.ascension.map((a) => (
+                  <MaterialRow key={a.id} line={a} t={t}
+                    onSet={(value) => onAdd(materialKey(a.id), value - a.owned)} />
+                ))}
+              </ul>
+            </>
+          )}
+          {plan.mora > 0 && (
+            <p className="card__mora" title={t.moraHint}>
+              <span>{t.mora}</span>
+              <b>{plan.mora.toLocaleString(t.lang === 'fr' ? 'fr-FR' : 'en-GB')}</b>
+            </p>
+          )}
+        </details>
+      )}
+    </article>
+  )
+}
+
+/** Enka icon, falling back to the initial when it fails to load (offline, blocked). */
+function Portrait({ src, initial }: { src: string; initial: string }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) return <span>{initial}</span>
+  return <img src={src} alt="" width={256} height={256} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+}
