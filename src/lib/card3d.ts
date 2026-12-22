@@ -217,17 +217,25 @@ export async function createCard3D(o: Card3DOptions): Promise<{ dispose: () => v
   ro.observe(o.canvas)
   resize()
 
+  // Pointer tilt only while the pointer is over the card itself (the canvas
+  // minus its margin); leaving it sends the card back to rest on a spring.
   const target = new Vector2()
-  let lastPointer = -1e9
+  const vel = new Vector2()
+  let hovering = false
+  let restSince = 0
+  const leave = () => { if (hovering) { hovering = false; restSince = performance.now() } target.set(0, 0) }
   const onPointer = (e: PointerEvent) => {
     const r = o.canvas.getBoundingClientRect()
-    const nx = ((e.clientX - r.left) / r.width) * 2 - 1
-    const ny = ((e.clientY - r.top) / r.height) * 2 - 1
-    if (Math.abs(nx) > 1.6 || Math.abs(ny) > 1.4) return
-    target.set(Math.max(-1, Math.min(1, ny)) * MAX_TILT.x, Math.max(-1, Math.min(1, nx)) * MAX_TILT.y)
-    lastPointer = performance.now()
+    const nx = (((e.clientX - r.left) / r.width) * 2 - 1) * (1 + 2 * o.margin.x)
+    const ny = (((e.clientY - r.top) / r.height) * 2 - 1) * (1 + 2 * o.margin.y)
+    if (Math.abs(nx) > 1 || Math.abs(ny) > 1 || e.pointerType === 'touch') return leave()
+    hovering = true
+    target.set(ny * MAX_TILT.x, nx * MAX_TILT.y)
   }
+  const onDocLeave = () => leave()
   addEventListener('pointermove', onPointer, { passive: true })
+  document.documentElement.addEventListener('pointerleave', onDocLeave)
+  addEventListener('blur', onDocLeave)
 
   let visible = true, raf = 0, last = performance.now(), born = -1
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) loop() })
@@ -245,11 +253,16 @@ export async function createCard3D(o: Card3DOptions): Promise<{ dispose: () => v
     reveal.value = Math.min(1, age / 0.9)
     // Entrance: the card turns in from the side, like a card being dealt.
     const enter = (1 - ease) * -0.45
-    const idle = now - lastPointer > 2500
-    const tx = idle ? Math.sin(time.value * 0.6) * 0.05 : target.x
-    const ty = idle ? Math.sin(time.value * 0.45) * 0.14 : target.y
-    card.rotation.x += (tx - card.rotation.x) * Math.min(1, dt * 6)
-    card.rotation.y += (ty + enter - card.rotation.y) * Math.min(1, dt * (age < 1.2 ? 10 : 6))
+    // At rest the card floats; the float fades back in once the return has settled.
+    const float = hovering ? 0 : Math.min(1, Math.max(0, (now - restSince - 600) / 1400))
+    const tx = hovering ? target.x : Math.sin(time.value * 0.6) * 0.05 * float
+    const ty = (hovering ? target.y : Math.sin(time.value * 0.45) * 0.14 * float) + enter
+    // Damped spring (ratio ~0.55): quick to follow, a small overshoot on release.
+    const k = age < 1.2 ? 110 : 70, c = age < 1.2 ? 16 : 9.5
+    vel.x += ((tx - card.rotation.x) * k - vel.x * c) * dt
+    vel.y += ((ty - card.rotation.y) * k - vel.y * c) * dt
+    card.rotation.x += vel.x * dt
+    card.rotation.y += vel.y * dt
     card.position.y = Math.sin(time.value * 0.9) * 0.03
     card.scale.setScalar(0.92 + 0.08 * ease)
     tilt.value.set(card.rotation.x, card.rotation.y)
@@ -268,6 +281,8 @@ export async function createCard3D(o: Card3DOptions): Promise<{ dispose: () => v
       cancelAnimationFrame(raf)
       io.disconnect(); ro.disconnect()
       removeEventListener('pointermove', onPointer)
+      document.documentElement.removeEventListener('pointerleave', onDocLeave)
+      removeEventListener('blur', onDocLeave)
       document.removeEventListener('visibilitychange', onVis)
       for (const d of disposables) d.dispose()
       renderer.forceContextLoss()
