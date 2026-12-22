@@ -95,6 +95,7 @@ npm test             # calculs du jeu, reset, résine, rappel, fusion, armes, sy
 npm run test:e2e     # parcours dans le navigateur (mobile et ordinateur), hors ligne compris
 npm run data         # régénère game-data.json après une mise à jour du jeu
 npm run guides       # vérifie et écrit les guides (après une modification de scripts/guides/)
+npm run thumbs       # vignettes du carrousel Persos (public/thumbs), après un nouveau perso
 ```
 
 Pour la sync, copier `.env.example` en `.env.local` et y mettre l'URL et la clé **publique** d'un projet Supabase, après avoir exécuté `supabase/migrations/0001_sync.sql`. Ne jamais y mettre la clé `service_role`.

@@ -10,7 +10,8 @@ const MIN_PER_ROW = 10
 const SECONDS_PER_CARD = 3.2
 
 /**
- * The roster as four auto-scrolling rows, every other one going the other
+ * The roster as four auto-scrolling rows of slanted select-screen cards
+ * (the profile card's art, metal and plate, without the 3D), every other one going the other
  * way. Each row is drawn twice and slides by half its width, so the loop has
  * no seam. Hover or keyboard focus pauses a row; reduced motion stops them
  * and lets each row scroll by hand. Only the first copy is in the
@@ -33,13 +34,20 @@ export function RosterMarquee({ list, owned, t }: { list: RosterEntry[]; owned: 
                 const hidden = copy === 1 || i >= line.length
                 return (
                   <li key={`${copy}-${i}`} aria-hidden={hidden || undefined}>
-                    <a className={`mcard el-${c.element} r${c.rarity}`} href={profilePath(c.key)} onClick={onLinkClick}
+                    <a className={`fcard fcard--r${c.rarity} el-${c.element}`} href={profilePath(c.key)} onClick={onLinkClick}
                       tabIndex={hidden ? -1 : undefined} draggable={false}>
-                      <span className="mcard__art"><img src={c.iconUrl} alt="" width={256} height={256} loading="lazy" decoding="async" draggable={false} /></span>
-                      <span className="mcard__text">
-                        <b>{c.name[t.lang]}</b>
-                        <small>{t.element[c.element]} · {t.weaponTypes[c.weapon]}</small>
-                        <small className="mcard__stars">{'★'.repeat(c.rarity)}</small>
+                      <span className="fcard__frame">
+                        <span className="fcard__face">
+                          <img className="fcard__art" src={c.thumbUrl} alt="" width={320} height={480}
+                            loading="lazy" decoding="async" draggable={false}
+                            // A character newer than the thumbnails (npm run thumbs) falls back to its icon.
+                            onError={(e) => { if (e.currentTarget.src !== c.iconUrl) { e.currentTarget.src = c.iconUrl; e.currentTarget.dataset.fallback = '' } }} />
+                          <span className="fcard__el" title={t.element[c.element]}><i aria-hidden="true" /></span>
+                          <span className="fcard__plate">
+                            <b>{c.name[t.lang]}</b>
+                            <small aria-label={t.profile.stars(c.rarity)}>{'★'.repeat(c.rarity)}</small>
+                          </span>
+                        </span>
                       </span>
                       {owned.has(c.key) && <span className="rtile__own">{t.roster.owned}</span>}
                     </a>

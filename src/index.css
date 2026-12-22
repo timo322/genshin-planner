@@ -864,8 +864,8 @@ a.member__face:hover span { color: var(--ink); }
    screen under the sticky header; each track holds its row twice and slides
    by half its width, odd rows the other way. */
 .marquee {
-  --row-h: clamp(132px, calc((100svh - 150px) / var(--rows) - 12px), 260px);
-  display: flex; flex-direction: column; gap: 12px;
+  --row-h: clamp(132px, calc((100svh - 160px) / var(--rows) - 16px), 300px);
+  display: flex; flex-direction: column; gap: 16px;
   margin-inline: calc(50% - 50vw); /* full bleed: rows run edge to edge */
 }
 .marquee__row {
@@ -873,40 +873,67 @@ a.member__face:hover span { color: var(--ink); }
   mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
 }
 .marquee__track {
-  display: flex; gap: 12px; width: max-content; list-style: none; margin: 0; padding: 4px 0;
+  display: flex; width: max-content; list-style: none; margin: 0; padding: 8px 0;
   animation: marquee var(--dur) linear var(--delay, 0s) infinite;
 }
 .marquee__row--rev .marquee__track { animation-direction: reverse; }
 .marquee__row:hover .marquee__track, .marquee__row:focus-within .marquee__track { animation-play-state: paused; }
-/* Two copies and one gap between them: half the width plus half a gap lands
-   exactly on the second copy. */
-@keyframes marquee { to { translate: calc(-50% - 6px) 0; } }
+/* Two identical copies (spacing is card margin, not gap): -50% lands exactly on the second. */
+@keyframes marquee { to { translate: -50% 0; } }
 
-.mcard {
-  position: relative; display: flex; align-items: center; gap: calc(var(--row-h) * .1);
-  height: var(--row-h); width: calc(var(--row-h) * 1.9); padding: 0 calc(var(--row-h) * .12);
-  border-radius: 18px; text-decoration: none; color: var(--ink);
-  background:
-    radial-gradient(80% 120% at 18% 50%, color-mix(in oklab, var(--el) 22%, transparent), transparent 70%),
-    linear-gradient(180deg, var(--surface-2), var(--surface));
-  border: 2px solid color-mix(in oklab, var(--frame) 70%, transparent);
-  transition: translate var(--t-fast) var(--ease-out), border-color var(--t-fast), box-shadow var(--t-fast);
+/* Select-screen card: the profile card's metal frame, splash crop (public/
+   thumbs, same framing as .tcg__splash) and plate, cut as a slanted tile.
+   The frame is skewed; art and text are skewed back so nothing distorts. */
+.fcard {
+  --m1: #c9a8ff; --m2: #6e4fc9; --m3: #f1e8ff; --glow: rgb(150 110 255 / .45);
+  --skew: -10deg;
+  position: relative; display: block; flex: none; height: var(--row-h); width: calc(var(--row-h) * .64);
+  margin-inline: calc(var(--row-h) * .045); text-decoration: none; color: var(--ink); outline: none;
 }
-.mcard.r5 { --frame: #d6a24e; }
-.mcard.r4 { --frame: #8f6fd6; }
-.mcard:hover { translate: 0 -3px; border-color: var(--frame); box-shadow: 0 0 28px -6px var(--frame); }
-.mcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.mcard__art { flex: none; width: calc(var(--row-h) * .72); aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px var(--el); }
-.mcard.r5 .mcard__art { background: linear-gradient(160deg, #8a5a2b, #c99a4e); }
-.mcard.r4 .mcard__art { background: linear-gradient(160deg, #5b4592, #9474d1); }
-.mcard__art img { width: 100%; height: 100%; }
-.mcard__text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.mcard b { font-size: clamp(.95rem, calc(var(--row-h) * .1), 1.35rem); font-weight: 900; line-height: 1.15; }
-.mcard small { font-size: .78rem; font-weight: 700; color: var(--ink-3); }
-.mcard .mcard__stars { color: var(--frame); letter-spacing: .1em; }
+.fcard--r5 { --m1: #f3cf7a; --m2: #a8692a; --m3: #fff4d2; --glow: rgb(244 190 90 / .55); }
+.fcard__frame {
+  position: absolute; inset: 0; padding: 3px; border-radius: 8px; transform: skewX(var(--skew));
+  background: linear-gradient(155deg, var(--m3), var(--m1) 22%, var(--m2) 50%, var(--m1) 78%, var(--m3));
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .55), 0 14px 30px -16px rgb(0 0 0 / .9);
+  transition: box-shadow var(--t-mid), translate var(--t-mid) var(--ease-out), filter var(--t-mid);
+}
+.fcard__face {
+  position: relative; display: block; height: 100%; overflow: hidden; border-radius: 6px;
+  background:
+    radial-gradient(90% 70% at 50% 30%, color-mix(in oklab, var(--el) 45%, transparent), transparent 75%),
+    linear-gradient(180deg, color-mix(in oklab, var(--el) 22%, #15121f), #0d0b14);
+}
+.fcard__art {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%;
+  transform: skewX(calc(var(--skew) * -1)) scale(1.24); transition: scale var(--t-slow) var(--ease-out);
+}
+.fcard__art[data-fallback] { object-fit: contain; object-position: 50% 25%; scale: .8; }
+.fcard__el {
+  position: absolute; top: 8px; left: 12px; width: 18px; height: 18px; border-radius: 50%;
+  display: grid; place-items: center; background: rgb(10 8 14 / .6); transform: skewX(calc(var(--skew) * -1));
+}
+.fcard__el i { width: 8px; height: 8px; rotate: 45deg; background: var(--el); box-shadow: 0 0 6px var(--el); }
+.fcard__plate {
+  position: absolute; left: -12%; right: -12%; bottom: 0; padding: 26px 18% 9px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  background: linear-gradient(transparent, rgb(10 8 14 / .82) 45%, rgb(10 8 14 / .96));
+  transform: skewX(calc(var(--skew) * -1));
+}
+.fcard__plate b {
+  font-size: clamp(.78rem, calc(var(--row-h) * .085), 1.15rem); font-weight: 900; line-height: 1.1;
+  text-shadow: 0 2px 8px rgb(0 0 0 / .7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+.fcard__plate small { color: var(--m1); font-size: .66rem; letter-spacing: 1px; text-shadow: 0 0 6px var(--glow); }
+.fcard .rtile__own { top: 6px; right: 14px; }
+/* Pointing at a card: it steps forward and lights up, the rest of its row dims. */
+.fcard:hover .fcard__frame, .fcard:focus-visible .fcard__frame {
+  translate: 0 -4px; box-shadow: 0 0 0 1px rgb(0 0 0 / .55), 0 0 0 2px var(--m3), 0 0 26px -2px var(--glow);
+}
+.fcard:hover .fcard__art, .fcard:focus-visible .fcard__art { scale: 1.06; }
+.fcard:focus-visible .fcard__frame { box-shadow: 0 0 0 2px var(--accent), 0 0 26px -2px var(--glow); }
+.marquee__row:hover .fcard:not(:hover) .fcard__frame { filter: brightness(.62) saturate(.7); }
 @media (max-width: 560px) {
   .marquee { --row-h: clamp(104px, calc((100svh - 170px) / var(--rows) - 10px), 160px); gap: 10px; }
-  .mcard { width: calc(var(--row-h) * 1.7); border-radius: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .marquee__row { overflow-x: auto; mask-image: none; }
