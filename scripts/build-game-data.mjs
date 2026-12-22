@@ -224,6 +224,17 @@ for (const [key, entry] of Object.entries(enka)) {
 }
 skipped.splice(0, skipped.length, ...skipped.filter((n) => !Object.values(TRAVELERS).includes(n)))
 
+// Book crafting (3 -> 1): same mora for every series; the app keeps one value per tier.
+const bookCraftMora = { guide: null, philosophies: null }
+for (const s of Object.values(series)) {
+  for (const tier of ['guide', 'philosophies']) {
+    const craft = g.crafts(s.tiers[tier].en)
+    if (craft?.recipe?.[0]?.count !== 3) fail(`${s.tiers[tier].en}: not crafted 3 for 1`)
+    bookCraftMora[tier] ??= craft.moraCost
+    if (craft.moraCost !== bookCraftMora[tier]) fail(`${s.tiers[tier].en}: craft mora ${craft.moraCost}`)
+  }
+}
+
 // Weapons: ascension costs per phase (4 phases for 1-2 star weapons, 6 above),
 // and the weekdays of each weapon domain material, encoded like book series.
 const weapons = {}
@@ -258,8 +269,12 @@ if (Object.keys(weapons).length < 150) fail(`only ${Object.keys(weapons).length}
 // Alchemy: an item made from 3 of the tier below (gems, enemy drops). The app
 // carries a lower tier's surplus up, as it does for books.
 for (const [id, m] of Object.entries(materials)) {
-  const recipe = g.crafts(m.name.en)?.recipe
-  if (recipe?.length === 1 && recipe[0].count === 3) m.from = recipe[0].id
+  const craft = g.crafts(m.name.en)
+  const recipe = craft?.recipe
+  if (recipe?.length === 1 && recipe[0].count === 3) {
+    m.from = recipe[0].id
+    m.fromMora = craft.moraCost ?? 0
+  }
   else if (recipe && recipe.length === 1) fail(`${m.name.en}: craft from ${recipe[0].count}, app assumes 3`)
 }
 
@@ -288,7 +303,7 @@ for (let grew = true; grew; ) {
 const pick = (keep) => Object.fromEntries(Object.entries(materials).filter(([id]) => keep(characterItems.has(Number(id)))))
 await writeFile(
   OUT,
-  JSON.stringify({ source: `genshin-db@${gdbVersion} + Enka characters.json`, talentMora, series, materials: pick((c) => c), characters }) + '\n',
+  JSON.stringify({ source: `genshin-db@${gdbVersion} + Enka characters.json`, talentMora, bookCraftMora, series, materials: pick((c) => c), characters }) + '\n',
 )
 await writeFile(OUT_WEAPONS, JSON.stringify({ weapons, materials: pick((c) => !c) }) + '\n')
 console.log(

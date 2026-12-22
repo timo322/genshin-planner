@@ -167,7 +167,7 @@ export function CharacterCard({ plan, rank, index, t, dayName, onAdd, customTarg
             </>
           )}
           {plan.mora > 0 && (
-            <p className="card__mora" title={t.moraHint}>
+            <p className="card__mora" title={plan.craftMora > 0 ? `${t.moraHint} · ${t.moraCraft(plan.craftMora.toLocaleString(t.lang === 'fr' ? 'fr-FR' : 'en-GB'))}` : t.moraHint}>
               <span>{t.mora}</span>
               <b>{plan.mora.toLocaleString(t.lang === 'fr' ? 'fr-FR' : 'en-GB')}</b>
             </p>

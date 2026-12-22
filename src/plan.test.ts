@@ -104,6 +104,21 @@ describe('material fusion', () => {
     expect(line(plan, FORBIDDEN)).toMatchObject({ owned: 0, missing: 0 })
   })
 
+  it('adds the crafting mora for what fusion covers', () => {
+    const stock = { [materialKey(DIVINING)]: 18 + 9, [materialKey(SEALED)]: 60 }
+    const plan = planFor(klee(), DEFAULT_TARGET, stock, MONDAY)
+    expect(plan.craftMora).toBe(3 * 25) // 3 Sealed Scrolls crafted at 25 mora each
+    const none = planFor(klee(), DEFAULT_TARGET, {}, MONDAY)
+    expect(none.craftMora).toBe(0)
+    expect(plan.mora - none.mora).toBe(75)
+  })
+
+  it('counts book crafting too', () => {
+    const c = character(XIAO, 90, 6, [9, 9, 5]) // 9 Guides, 22 Philosophies of Prosperity
+    const plan = planFor(c, DEFAULT_TARGET, { [stockKey('prosperity', 'guide')]: 9 + 6 }, MONDAY)
+    expect(plan.craftMora).toBe(2 * 550)
+  })
+
   it('never carries down, and a shortfall stays put', () => {
     const plan = planFor(klee(), DEFAULT_TARGET, { [materialKey(FORBIDDEN)]: 100 }, MONDAY)
     expect(line(plan, DIVINING).missing).toBe(18)

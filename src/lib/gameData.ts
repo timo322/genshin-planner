@@ -36,6 +36,8 @@ export type MaterialData = {
   weekly?: boolean
   /** Crafted from 3 of this item (the tier below). */
   from?: number
+  /** Mora per craft into this item. */
+  fromMora?: number
   /** Weapon domain material: its two weekdays (1 = Monday), open on Sunday too. */
   days?: number[]
 }
@@ -59,6 +61,8 @@ export const weaponsReady: Promise<void> = import('../data/weapons.json').then((
 })
 /** Mora to raise one talent from L to L+1, indexed by L - 1. */
 export const TALENT_MORA: number[] = data.talentMora
+/** Mora to craft one book of a tier from 3 of the tier below. */
+export const BOOK_CRAFT_MORA: Record<'guide' | 'philosophies', number> = data.bookCraftMora
 
 export const material = (id: number) => MATERIALS[id]
 

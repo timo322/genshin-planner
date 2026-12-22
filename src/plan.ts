@@ -1,5 +1,5 @@
 import {
-  TALENT_MORA, ascensionCost, fusionChain, material, talentLevelCost, weaponAscensionCost,
+  BOOK_CRAFT_MORA, TALENT_MORA, ascensionCost, fusionChain, material, talentLevelCost, weaponAscensionCost,
   type BookSeries, type Character,
 } from './lib/gameData'
 import {
@@ -63,6 +63,8 @@ export type Plan = {
    * drops, weekly boss, crown). One line per id, since both draw on one stock.
    */
   materials: MaterialLine[]
+  /** Part of `mora` spent crafting stock surplus up a tier. */
+  craftMora: number
   /** Equipped weapon's level goal (the character's, capped by the weapon) and phases, when known. */
   weapon: { target: number; phase: { from: number; to: number } } | null
   /** Weapon domain materials still missing whose domain is open today. */
@@ -184,6 +186,15 @@ export function planFor(
   }
   const materials = materialLines(allNeed, stock).map((m) => (domainOpen(m.id) ? { ...m, domainToday: true } : m))
   const weaponToday = materials.filter((m) => m.missing > 0 && m.domainToday).length
+  // Crafting the surplus up (3 -> 1) costs mora per item made.
+  const crafted = (need: number, owned: number, missing: number) => Math.max(0, need - owned) - missing
+  let craftMora = 0
+  for (const b of books) {
+    craftMora += crafted(b.need.guide, b.owned.guide, b.missing.guide) * BOOK_CRAFT_MORA.guide
+    craftMora += crafted(b.need.philosophies, b.owned.philosophies, b.missing.philosophies) * BOOK_CRAFT_MORA.philosophies
+  }
+  for (const m of materials) craftMora += crafted(m.need, m.owned, m.missing) * (material(m.id)?.fromMora ?? 0)
+  mora += craftMora
   const weaponDone = !w || !weapon || w.level >= weapon.target
   // Nothing left to farm: books, levels, and every other material in stock.
   const done = missingEq === 0 && levelDone && weaponDone && materials.every((m) => m.missing === 0)
@@ -203,6 +214,7 @@ export function planFor(
     weaponToday,
     phase,
     mora,
+    craftMora,
     done,
   }
 }

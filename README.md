@@ -16,7 +16,7 @@
 - **Le jour de jeu, pas le jour civil** : reset à 04:00 heure du serveur, serveur déduit de l'UID.
 - **Une carte par perso**, triée : farmable aujourd'hui d'abord, puis par jour de réouverture, terminés en dernier.
 - **Livres de talent** : ce qui manque, avec la fusion 3 → 1 vers le tier supérieur ; boutons +1 / +3 pendant le farm.
-- **Matériaux et mora** : pour l'élévation (gemmes, boss, spécialités locales) et les talents (butin de monstres, boss hebdo, couronnes), réunis sur une seule liste quand un objet sert aux deux, avec la fusion 3 → 1 des gemmes et du butin de monstres ; mora total.
+- **Matériaux et mora** : pour l'élévation (gemmes, boss, spécialités locales) et les talents (butin de monstres, boss hebdo, couronnes), réunis sur une seule liste quand un objet sert aux deux, avec la fusion 3 → 1 des gemmes et du butin de monstres ; mora total, fusions comprises.
 - **Arme équipée** : ses matériaux d'élévation (donjon d'arme, élites, monstres) jusqu'au niveau visé (celui du perso par défaut, réglable à part), plafonné à 70 pour les armes 1-2★ ; les matériaux de donjon ouverts aujourd'hui sont signalés.
 - **Objectif par perso** : niveau et chaque talent séparément (préréglages Jouable / Fort / Max).
 - **Résine** : saisie une fois, l'app compte la recharge et affiche l'heure où elle sera pleine.
@@ -87,7 +87,6 @@ Puis ajouter l'URL du Worker dans Supabase → Authentication → URL Configurat
 ## Limites connues
 
 - Voyageur Cryo non pris en charge : le magasin public d'Enka ne le connaît pas encore.
-- La fusion (3 → 1) est comptée sans son coût en mora.
 - Le raffinement des armes n'est pas géré (il ne coûte aucun matériau à farmer).
 - Le mora des livres d'EXP de personnage n'est pas inclus.
 - Enka ne voit que les 8 persos de la vitrine.
