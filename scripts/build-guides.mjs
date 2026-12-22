@@ -54,10 +54,12 @@ const IMPACT = new Set(['low', 'mid', 'high', 'key'])
 
 function build(name, g) {
   const where = (s) => `${name} ${s}`
-  const cons = g.cons.trim().split(/\s+/)
-  if (cons.length !== 6 || !cons.every((c) => IMPACT.has(c))) fail(where('cons: six of low|mid|high|key'))
+  // cons may be left out until the impacts are known: the page then shows the game text.
+  const cons = g.cons ? g.cons.trim().split(/\s+/) : []
+  if (g.cons && (cons.length !== 6 || !cons.every((c) => IMPACT.has(c)))) fail(where('cons: six of low|mid|high|key'))
   const guide = {
-    version: g.version ?? VERSION,
+    // version: null for a source that states none.
+    ...(g.version !== null && { version: g.version ?? VERSION }),
     role: pair(g.role, where('role')),
     dps: g.dps.map((d, i) => pair(d, where(`dps ${i}`))),
     teams: g.teams.map((t, i) => {
@@ -81,7 +83,7 @@ function build(name, g) {
       const gain = rest.find((r) => r && typeof r === 'object' && !Array.isArray(r))?.gain
       return { id, impact, ...(rest.includes('sig') && { signature: true }), ...(note && { note: pair(note, where(wname)) }), ...(gain && { gain: { value: gain, source: 0 } }) }
     }),
-    sources: sources(name),
+    sources: g.sources ?? sources(name),
   }
   return guide
 }

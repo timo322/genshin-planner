@@ -16,8 +16,8 @@ export type ComboStep = {
 export type Impact = 'low' | 'mid' | 'high' | 'key'
 
 export type Guide = {
-  /** Game version the guide was checked against. */
-  version: string
+  /** Game version the guide was written for, when its source states one. */
+  version?: string
   role: Named
   /** How the character deals damage, in a few short points. */
   dps: Named[]

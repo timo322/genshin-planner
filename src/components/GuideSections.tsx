@@ -71,7 +71,7 @@ export function GuideSections({ charKey, t }: { charKey: string; t: Dict }) {
 
       {guide && (
         <p className="guide__sources">
-          {t.guide.sources(guide.version)}{' '}
+          {guide.version ? t.guide.sources(guide.version) : t.guide.sourcesOnly}{' '}
           {guide.sources.map((s, i) => <span key={s.url}>{i > 0 && ' · '}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a></span>)}
         </p>
       )}

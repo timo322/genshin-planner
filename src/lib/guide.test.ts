@@ -24,7 +24,9 @@ describe.each(guides)('guide %s', (key, g) => {
       for (const m of t.members) expect(characters[m], m).toBeDefined()
     }
   })
-  it('covers C1 to C6 once each', () => expect(g.constellations.map((c) => c.c).sort()).toEqual([1, 2, 3, 4, 5, 6]))
+  it('covers C1 to C6 once each, or none yet', () => {
+    if (g.constellations.length) expect(g.constellations.map((c) => c.c).sort()).toEqual([1, 2, 3, 4, 5, 6])
+  })
   it('names real weapons, one signature at most', () => {
     for (const w of g.weapons) expect(weaponIds[w.id], String(w.id)).toBeDefined()
     expect(g.weapons.filter((w) => w.signature).length).toBeLessThanOrEqual(1)
