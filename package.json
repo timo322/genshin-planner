@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "data": "node scripts/build-game-data.mjs",
     "deploy": "npm run build && wrangler deploy",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
@@ -21,6 +22,7 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "~1.72.3",
     "@cloudflare/workers-types": "^5.20261217.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

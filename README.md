@@ -60,7 +60,7 @@ Un appareil qui **rejoint** un compte voit ses valeurs passer après celles du c
 
 ## Stack
 
-React 19 · TypeScript · Vite · Hono sur Cloudflare Workers · Supabase (Auth + Postgres) · Vitest
+React 19 · TypeScript · Vite · Hono sur Cloudflare Workers · Supabase (Auth + Postgres) · Vitest · Playwright
 
 ## Lancer en local
 
@@ -69,7 +69,8 @@ Node 22.19 ou plus.
 ```bash
 npm install
 npm run dev          # http://localhost:5173, Worker compris
-npm test             # 47 tests : calculs du jeu, reset, résine, fusion et sync
+npm test             # 66 tests : calculs du jeu, reset, résine, fusion, armes et sync
+npm run test:e2e     # parcours dans le navigateur (mobile et ordinateur), hors ligne compris
 npm run data         # régénère game-data.json après une mise à jour du jeu
 ```
 

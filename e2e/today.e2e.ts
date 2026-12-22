@@ -1,0 +1,74 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// Tuesday 22 Dec 2026, midday in Europe: what is farmable depends on the day.
+const TUESDAY = new Date('2026-12-22T11:00:00Z')
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(TUESDAY)
+  // Hermetic: no portraits, icons or fonts from third parties (the app falls back).
+  await page.route(/enka\.network|gi\.yatta\.moe|fonts\.(googleapis|gstatic)\.com/, (r) => r.abort())
+})
+
+async function openSample(page: Page) {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Voir avec des données d’exemple' }).click()
+  await expect(page.locator('.card')).toHaveCount(8)
+}
+
+test('the sample account shows a card per character', async ({ page }) => {
+  await openSample(page)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bon mardi !')
+  await expect(page.locator('.card').first()).not.toHaveClass(/card--later/)
+})
+
+test('an invalid UID is refused with a message', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Ton UID Genshin').fill('123')
+  await page.getByRole('button', { name: 'Afficher ma journée' }).click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(page.locator('.card')).toHaveCount(0)
+})
+
+test('+1 adds a book, and the stock survives a reload', async ({ page }) => {
+  await openSample(page)
+  const card = page.locator('.card').first()
+  const id = await card.getAttribute('data-id')
+  const count = card.locator('.card__count b')
+  await expect(count).toHaveText('0')
+  await card.locator('.btn-add').first().click()
+  await expect(count).toHaveText('1')
+  await page.reload()
+  await expect(page.locator(`.card[data-id="${id}"] .card__count b`)).toHaveText('1')
+})
+
+test('the stock detail lists books, materials and the weapon', async ({ page }) => {
+  await openSample(page)
+  const card = page.locator('.card').first()
+  await card.getByText('Détail du stock').click()
+  await expect(card.locator('.card__section').first()).toHaveText(/Livres de talent/i)
+  await expect(card.locator('.card__weapon')).toBeVisible()
+  await expect(card.locator('.mat').first()).toBeVisible()
+})
+
+test('a goal change applies to the card and persists', async ({ page }) => {
+  await openSample(page)
+  const card = page.locator('.card[data-id="10000032"]') // Bennett
+  await card.locator('.card__goal').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: /^Max/ }).click()
+  await dialog.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(card.locator('.card__goal')).toContainText('10/10/10')
+  await page.reload()
+  await expect(page.locator('.card[data-id="10000032"] .card__goal')).toContainText('10/10/10')
+})
+
+test('the app opens offline once visited', async ({ page, context }) => {
+  await openSample(page)
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload() // now controlled by the service worker
+  await expect(page.locator('.card')).toHaveCount(8)
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.locator('.card')).toHaveCount(8)
+})
