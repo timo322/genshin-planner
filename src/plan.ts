@@ -205,7 +205,7 @@ export function planFor(
     reopensIn: today || left.length === 0 ? 0 : Math.min(...left.map((b) => b.reopensIn)),
     books,
     focus: today && focusTier ? { series: today.series, tier: focusTier } : null,
-    progress: totalEq === 0 ? 1 : (totalEq - missingEq) / totalEq,
+    progress: done ? 1 : progressOf(totalEq, missingEq, materials),
     // Series farm on different days, so they progress in parallel: the slowest one sets the date.
     eta: Math.max(0, ...left.map((b) => daysToFinish(toEquivalent(b.missing), b.series, weekday))),
     ascension,
@@ -217,6 +217,19 @@ export function planFor(
     craftMora,
     done,
   }
+}
+
+/**
+ * Share of the goal in hand: books (counted from talent level 1, so levels
+ * already reached count) and other materials (what the remaining levels
+ * need, after fusion), averaged when both are left to gather.
+ */
+function progressOf(totalEq: number, missingEq: number, materials: MaterialLine[]): number {
+  const parts: number[] = []
+  if (totalEq > 0) parts.push((totalEq - missingEq) / totalEq)
+  const need = materials.reduce((sum, m) => sum + m.need, 0)
+  if (need > 0) parts.push(materials.reduce((sum, m) => sum + m.need - m.missing, 0) / need)
+  return parts.length === 0 ? 1 : parts.reduce((a, b) => a + b, 0) / parts.length
 }
 
 /** Farmable today first (closest to goal first), then by reopening day, finished last. */

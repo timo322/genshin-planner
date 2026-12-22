@@ -126,6 +126,18 @@ describe('material fusion', () => {
   })
 })
 
+describe('progress', () => {
+  it('counts materials, not just books', () => {
+    const c = character(KLEE, 90, 6, [9, 9, 9])
+    const target = { level: 90, talents: [10, 10, 10] as [number, number, number] }
+    const books = { [stockKey('freedom', 'philosophies')]: 48 }
+    const plan = planFor(c, target, books, MONDAY)
+    expect(plan.progress).toBeCloseTo(0.5) // books all in, no talent material yet
+    const all = { ...books, [materialKey(112010)]: 36, [materialKey(113007)]: 6, [materialKey(104319)]: 3 }
+    expect(planFor(c, target, all, MONDAY).progress).toBe(1)
+  })
+})
+
 describe('targets', () => {
   it('never plans below what the character already has', () => {
     const c = character(XIAO, 90, 6, [10, 9, 5])

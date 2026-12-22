@@ -86,7 +86,7 @@ export function CharacterCard({ plan, rank, index, t, dayName, onAdd, customTarg
       <div
         className="card__progress"
         role="progressbar"
-        aria-label={`${name} · ${t.talents}`}
+        aria-label={`${name} · ${t.progress}`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(plan.progress * 100)}
