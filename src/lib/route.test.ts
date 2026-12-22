@@ -6,6 +6,10 @@ describe('parseRoute', () => {
     expect(parseRoute('/perso/10000073')).toEqual({ name: 'profile', key: '10000073' })
     expect(parseRoute('/perso/10000005-506/')).toEqual({ name: 'profile', key: '10000005-506' })
   })
+  it('reads the roster page', () => {
+    expect(parseRoute('/persos')).toEqual({ name: 'roster' })
+    expect(parseRoute('/persos/')).toEqual({ name: 'roster' })
+  })
   it('falls back to Today for anything else', () => {
     expect(parseRoute('/')).toEqual({ name: 'today' })
     expect(parseRoute('/perso/abc')).toEqual({ name: 'today' })

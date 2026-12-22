@@ -13,7 +13,8 @@ import { stamp, useNow, useStock, useStored } from './lib/storage'
 import { useSync } from './lib/sync'
 import { Account } from './components/Account'
 import { ProfilePage } from './components/ProfilePage'
-import { useRoute } from './lib/route'
+import { Roster } from './components/Roster'
+import { onLinkClick, ROSTER_PATH, useRoute } from './lib/route'
 import { effectiveTarget, planFor, sortPlans, type TargetLevels } from './plan'
 
 const defaultLang: Lang = navigator.language.startsWith('fr') ? 'fr' : 'en'
@@ -131,7 +132,11 @@ export default function App() {
   return (
     <div className="app">
       <header className="top" ref={headerRef}>
-        <p className="brand">{t.appName}<span aria-hidden="true">·</span><em>{t.today}</em></p>
+        <p className="brand">{t.appName}</p>
+        <nav className="nav" aria-label={t.nav.label}>
+          <a href="/" onClick={onLinkClick} aria-current={route.name === 'today' ? 'page' : undefined}>{t.nav.today}</a>
+          <a href={ROSTER_PATH} onClick={onLinkClick} aria-current={route.name !== 'today' ? 'page' : undefined}>{t.nav.roster}</a>
+        </nav>
         {server && (
           <div className="top__tools">
             <ResinPill snapshot={resin} now={now} locale={locale} t={t} onSet={setResin} />
@@ -151,12 +156,15 @@ export default function App() {
       </header>
 
       <main className="main">
-        {!server ? (
-          <Onboarding t={t} onUid={setUid} onSample={() => setUid(SAMPLE_UID)} />
+        {route.name === 'roster' ? (
+          <Roster owned={new Set(plans.map((p) => p.character.key))} t={t} />
         ) : route.name === 'profile' ? (
-          plans.length > 0 || showcase.status !== 'loading'
+          // No UID needed: any character's profile is readable; the plan part needs the showcase.
+          !server || plans.length > 0 || showcase.status !== 'loading'
             ? <ProfilePage charKey={route.key} plan={plans.find((p) => p.character.key === route.key)} t={t} />
             : <p className="profile__loading" aria-busy="true">{t.loading}</p>
+        ) : !server ? (
+          <Onboarding t={t} onUid={setUid} onSample={() => setUid(SAMPLE_UID)} />
         ) : (
           <>
             <div className="banner">

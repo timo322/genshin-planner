@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import type { Dict } from '../i18n'
 import { characterSummary, profileOf } from '../lib/gameData'
-import { goToday } from '../lib/route'
+import { goBack, ROSTER_PATH } from '../lib/route'
 import type { Plan } from '../plan'
 import { GuideSections } from './GuideSections'
 import { RarityCard } from './RarityCard'
@@ -10,11 +10,11 @@ type Props = { charKey: string; plan: Plan | undefined; t: Dict }
 
 function BackLink({ t }: { t: Dict }) {
   return (
-    <a className="profile__back" href="/" aria-label={t.profile.backLabel}
+    <a className="profile__back" href={ROSTER_PATH} aria-label={t.profile.backLabel}
       onClick={(e) => {
         if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
         e.preventDefault()
-        goToday()
+        goBack(ROSTER_PATH)
       }}>
       <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
       {t.profile.back}

@@ -2,16 +2,18 @@
 // SPA fallback and the service worker serve index.html for any deep link.
 import { useSyncExternalStore } from 'react'
 
-export type Route = { name: 'today' } | { name: 'profile'; key: string }
+export type Route = { name: 'today' } | { name: 'roster' } | { name: 'profile'; key: string }
 
 const PROFILE = /^\/perso\/(\d+(?:-\d+)?)\/?$/
 
 export function parseRoute(path: string): Route {
   const m = PROFILE.exec(path)
-  return m ? { name: 'profile', key: m[1] } : { name: 'today' }
+  if (m) return { name: 'profile', key: m[1] }
+  return /^\/persos\/?$/.test(path) ? { name: 'roster' } : { name: 'today' }
 }
 
 export const profilePath = (key: string) => `/perso/${key}`
+export const ROSTER_PATH = '/persos'
 
 if (typeof history !== 'undefined') history.scrollRestoration = 'manual'
 
@@ -27,10 +29,10 @@ export function navigate(path: string) {
   scrollTo({ top: 0 })
 }
 
-/** Back to Today: pop our own entry when there is one, so the list keeps its scroll. */
-export function goToday() {
+/** Back to the page the user came from (it keeps its scroll), or to `fallback` on a direct visit. */
+export function goBack(fallback = '/') {
   if ((history.state as { app?: boolean } | null)?.app) history.back()
-  else { history.replaceState(null, '', '/'); emit() }
+  else { history.replaceState(null, '', fallback); emit() }
 }
 
 function subscribe(l: () => void) {

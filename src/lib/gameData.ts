@@ -103,6 +103,12 @@ export function characterSummary(key: string): { name: Named; element: Element; 
   return c ? { name: c.name, element: c.element, iconUrl: iconUrl(c.icon), rarity: c.rarity } : null
 }
 
+export type RosterEntry = { key: string; name: Named; element: Element; rarity: 4 | 5; weapon: WeaponType; region?: Named; iconUrl: string }
+/** Every playable character, newest first (Travelers once per twin and element). */
+export const ROSTER: RosterEntry[] = Object.entries(CHARACTERS)
+  .map(([key, c]) => ({ key, name: c.name, element: c.element, rarity: c.rarity, weapon: c.weapon, region: c.region, iconUrl: iconUrl(c.icon) }))
+  .sort((a, b) => parseInt(b.key) - parseInt(a.key) || a.key.localeCompare(b.key))
+
 /** Any weapon by id, once weaponsReady has resolved. */
 export function weaponSummary(id: number): { name: Named; rarity: number; iconUrl: string } | null {
   const w = WEAPONS[id]
