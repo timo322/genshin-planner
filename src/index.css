@@ -828,3 +828,4 @@ a.member__face:hover span { color: var(--ink); }
   .roster__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rtile img { width: 60px; height: 60px; }
 }
+.rtile .rtile__ver { margin-top: 2px; font-size: .7rem; color: var(--ink-3); font-variant-numeric: tabular-nums; opacity: .8; }

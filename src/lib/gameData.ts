@@ -17,6 +17,7 @@ type CharacterData = {
   name: Named
   element: Element
   rarity: 4 | 5
+  version: string
   /** Wish splash art file (gi.yatta.moe/assets/UI), 2048x1024, transparent. */
   splash: string
   weapon: WeaponType
@@ -103,11 +104,13 @@ export function characterSummary(key: string): { name: Named; element: Element; 
   return c ? { name: c.name, element: c.element, iconUrl: iconUrl(c.icon), rarity: c.rarity } : null
 }
 
-export type RosterEntry = { key: string; name: Named; element: Element; rarity: 4 | 5; weapon: WeaponType; region?: Named; iconUrl: string }
-/** Every playable character, newest first (Travelers once per twin and element). */
+export type RosterEntry = { key: string; name: Named; element: Element; rarity: 4 | 5; weapon: WeaponType; region?: Named; version: string; iconUrl: string }
+/** "7.3" -> 703, so versions sort as numbers (6.10 after 6.9). */
+const versionRank = (v: string) => { const [major, minor] = v.split('.').map(Number); return major * 100 + minor }
+/** Every playable character in release order, oldest first (Travelers once per twin and element). */
 export const ROSTER: RosterEntry[] = Object.entries(CHARACTERS)
-  .map(([key, c]) => ({ key, name: c.name, element: c.element, rarity: c.rarity, weapon: c.weapon, region: c.region, iconUrl: iconUrl(c.icon) }))
-  .sort((a, b) => parseInt(b.key) - parseInt(a.key) || a.key.localeCompare(b.key))
+  .map(([key, c]) => ({ key, name: c.name, element: c.element, rarity: c.rarity, weapon: c.weapon, region: c.region, version: c.version, iconUrl: iconUrl(c.icon) }))
+  .sort((a, b) => versionRank(a.version) - versionRank(b.version) || parseInt(a.key) - parseInt(b.key) || a.key.localeCompare(b.key))
 
 /** Any weapon by id, once weaponsReady has resolved. */
 export function weaponSummary(id: number): { name: Named; rarity: number; iconUrl: string } | null {

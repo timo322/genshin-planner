@@ -77,8 +77,11 @@ function profile(en, fr) {
   const splash = en.images.filename_gachaSplash ?? TRAVELER_SPLASH[en.images.filename_icon]
   const weapon = WEAPON_TYPE[en.weaponType]
   if (!splash || !weapon || ![4, 5].includes(en.rarity)) fail(`${en.name}: profile data (${splash}, ${en.weaponType}, ${en.rarity})`)
+  if (!/^\d+\.\d+$/.test(en.version ?? '')) fail(`${en.name}: release version "${en.version}"`)
   return {
     rarity: en.rarity,
+    /** Game version the character was released in, e.g. "7.3". */
+    version: en.version,
     splash,
     weapon,
     ...(en.title && { title: { en: en.title, fr: fr?.title || en.title } }),

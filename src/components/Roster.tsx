@@ -15,6 +15,7 @@ export function Roster({ owned, t }: { owned: Set<string>; t: Dict }) {
   const [element, setElement] = useState<Element | null>(null)
   const [weapon, setWeapon] = useState<WeaponType | null>(null)
   const [rarity, setRarity] = useState<4 | 5 | null>(null)
+  const [newest, setNewest] = useState(true)
   const q = fold(useDeferredValue(query).trim())
 
   useEffect(() => {
@@ -23,7 +24,7 @@ export function Roster({ owned, t }: { owned: Set<string>; t: Dict }) {
     return () => { document.title = before }
   }, [t])
 
-  const list = ROSTER.filter((c) =>
+  const list = (newest ? [...ROSTER].reverse() : ROSTER).filter((c) =>
     (!element || c.element === element) && (!weapon || c.weapon === weapon) && (!rarity || c.rarity === rarity) &&
     (!q || fold(c.name.fr).includes(q) || fold(c.name.en).includes(q)))
 
@@ -44,6 +45,10 @@ export function Roster({ owned, t }: { owned: Set<string>; t: Dict }) {
           options={WEAPONS.map((w) => [w, t.weaponTypes[w]])} />
         <Chips label={t.roster.rarity} value={rarity} onChange={setRarity}
           options={[[5, '5★'], [4, '4★']]} />
+        <div className="roster__chips" role="group" aria-label={t.roster.order}>
+          <button type="button" className="fchip" aria-pressed={newest} onClick={() => setNewest(true)}>{t.roster.newest}</button>
+          <button type="button" className="fchip" aria-pressed={!newest} onClick={() => setNewest(false)}>{t.roster.oldest}</button>
+        </div>
       </div>
       <p className="roster__count" aria-live="polite">{t.roster.count(list.length)}</p>
       {list.length === 0 ? <p className="roster__empty">{t.roster.none}</p> : (
@@ -56,6 +61,7 @@ export function Roster({ owned, t }: { owned: Set<string>; t: Dict }) {
                   <img src={c.iconUrl} alt="" width={96} height={96} loading="lazy" decoding="async" />
                   <b>{name}</b>
                   <small>{t.element[c.element]} · {t.weaponTypes[c.weapon]}</small>
+                  <small className="rtile__ver">{t.roster.version(c.version)}</small>
                   {owned.has(c.key) && <span className="rtile__own">{t.roster.owned}</span>}
                 </a>
               </li>

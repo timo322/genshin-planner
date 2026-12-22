@@ -157,6 +157,10 @@ const fr = {
     count: (n: number) => (n === 1 ? '1 perso' : `${n} persos`),
     none: 'Aucun perso ne correspond à ces filtres.',
     owned: 'Dans ta vitrine',
+    order: 'Ordre de sortie',
+    newest: 'Plus récents',
+    oldest: 'Plus anciens',
+    version: (v: string) => `Version ${v}`,
   },
   guide: {
     loading: 'Chargement du guide…',
@@ -332,6 +336,10 @@ const en: Dict = {
     count: (n) => (n === 1 ? '1 character' : `${n} characters`),
     none: 'No character matches these filters.',
     owned: 'In your showcase',
+    order: 'Release order',
+    newest: 'Newest',
+    oldest: 'Oldest',
+    version: (v) => `Version ${v}`,
   },
   guide: {
     loading: 'Loading the guide…',
