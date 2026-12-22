@@ -54,4 +54,4 @@ export async function loadProfileData(key: string) {
 export const hasGuide = (key: string) => file('guides', key) in guides
 
 /** Game text carries Unity rich-text tags; keep the words, drop the markup. */
-export const plainText = (s: string) => s.replace(/<[^>]+>/g, '').replace(/\\n/g, '\n')
+export const plainText = (s: string) => s.replace(/<[^>]+>/g, '').replace(/\*\*/g, '').replace(/\\n/g, '\n')

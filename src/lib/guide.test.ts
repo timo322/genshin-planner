@@ -24,8 +24,10 @@ describe.each(guides)('guide %s', (key, g) => {
       for (const m of t.members) expect(characters[m], m).toBeDefined()
     }
   })
-  it('covers C1 to C6 once each, or none yet', () => {
-    if (g.constellations.length) expect(g.constellations.map((c) => c.c).sort()).toEqual([1, 2, 3, 4, 5, 6])
+  it('rates each constellation at most once', () => {
+    const cs = g.constellations.map((c) => c.c)
+    expect(new Set(cs).size).toBe(cs.length)
+    for (const c of cs) expect(c >= 1 && c <= 6).toBe(true)
   })
   it('names real weapons, one signature at most', () => {
     for (const w of g.weapons) expect(weaponIds[w.id], String(w.id)).toBeDefined()
@@ -34,5 +36,12 @@ describe.each(guides)('guide %s', (key, g) => {
   it('cites a listed source for every figure', () => {
     for (const x of [...g.constellations, ...g.weapons]) if (x.gain) expect(g.sources[x.gain.source]).toBeDefined()
     expect(g.sources.length).toBeGreaterThan(0)
+  })
+})
+
+describe('plainText', () => {
+  it('drops game markup and bold markers', async () => {
+    const { plainText } = await import('./guide')
+    expect(plainText('<color=#FFD780FF>Volonté</color> **Nettoyeuse**')).toBe('Volonté Nettoyeuse')
   })
 })

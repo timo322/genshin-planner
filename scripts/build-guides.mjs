@@ -56,7 +56,10 @@ function build(name, g) {
   const where = (s) => `${name} ${s}`
   // cons may be left out until the impacts are known: the page then shows the game text.
   const cons = g.cons ? g.cons.trim().split(/\s+/) : []
-  if (g.cons && (cons.length !== 6 || !cons.every((c) => IMPACT.has(c)))) fail(where('cons: six of low|mid|high|key'))
+  // '-' leaves one constellation unrated (its game text shows).
+  if (g.cons && (cons.length !== 6 || !cons.every((c) => c === '-' || IMPACT.has(c)))) fail(where('cons: six of low|mid|high|key|-'))
+  // A quoted figure: 'value' (first source) or ['value', sourceIndex].
+  const quote = (q) => (Array.isArray(q) ? { value: q[0], source: q[1] } : { value: q, source: 0 })
   const guide = {
     // version: null for a source that states none.
     ...(g.version !== null && { version: g.version ?? VERSION }),
@@ -69,10 +72,11 @@ function build(name, g) {
       return { name: pair(t.n, where(`team ${i} name`)), members, note: pair(t.t, where(`team ${i} note`)) }
     }),
     combo: { steps: g.combo[0].map((s) => step(s, where('combo'))), note: pair(g.combo[1], where('combo note')) },
-    constellations: cons.map((impact, i) => {
+    constellations: cons.flatMap((impact, i) => {
+      if (impact === '-') return []
       const note = g.consNotes?.[i + 1]
       const gain = g.consGains?.[i + 1]
-      return { c: i + 1, impact, ...(note && { note: pair(note, where(`C${i + 1}`)) }), ...(gain && { gain: { value: gain, source: 0 } }) }
+      return [{ c: i + 1, impact, ...(note && { note: pair(note, where(`C${i + 1}`)) }), ...(gain && { gain: quote(gain) }) }]
     }),
     weapons: g.weapons.map(([wname, impact, ...rest]) => {
       const id = weaponIds.get(wname)
@@ -81,7 +85,7 @@ function build(name, g) {
       const note = rest.find(Array.isArray)
       // A figure quoted from the first source (KQM), e.g. { gain: '+30 %' }.
       const gain = rest.find((r) => r && typeof r === 'object' && !Array.isArray(r))?.gain
-      return { id, impact, ...(rest.includes('sig') && { signature: true }), ...(note && { note: pair(note, where(wname)) }), ...(gain && { gain: { value: gain, source: 0 } }) }
+      return { id, impact, ...(rest.includes('sig') && { signature: true }), ...(note && { note: pair(note, where(wname)) }), ...(gain && { gain: quote(gain) }) }
     }),
     sources: g.sources ?? sources(name),
   }

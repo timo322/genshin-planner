@@ -58,7 +58,7 @@ export function GuideSections({ charKey, t }: { charKey: string; t: Dict }) {
                     <span className="gweapon__stars" aria-label={t.profile.stars(info.rarity)}>{'★'.repeat(info.rarity)}</span>
                     {w.signature && <span className="tag tag--sig">{t.guide.signature}</span>}
                     <ImpactTag impact={w.impact} t={t} />
-                    {w.gain && <Gain gain={w.gain} guide={guide} />}
+                    {w.gain && <Gain gain={w.gain} guide={guide} lang={L} />}
                   </p>
                   {w.note && <p>{w.note[L]}</p>}
                   {fx && <details className="gweapon__fx" open={!w.note}><summary>{fx.name[L]}</summary><p>{plainText(fx.text[L])}</p></details>}
@@ -93,9 +93,11 @@ function ImpactTag({ impact, t }: { impact: Impact; t: Dict }) {
   return <span className={`tag tag--impact tag--${impact}`}>{t.guide.impact[impact]}</span>
 }
 
-function Gain({ gain, guide }: { gain: NonNullable<Guide['weapons'][number]['gain']>; guide: Guide }) {
+function Gain({ gain, guide, lang }: { gain: NonNullable<Guide['weapons'][number]['gain']>; guide: Guide; lang: Dict['lang'] }) {
   const src = guide.sources[gain.source]
-  return <a className="tag tag--gain" href={src?.url} target="_blank" rel="noopener noreferrer" title={src?.label}>{gain.value}</a>
+  // Figures are written the French way (+10,8 %); English reads +10.8%.
+  const value = lang === 'en' ? gain.value.replace(/(\d),(\d)/g, '$1.$2').replace(/\s%/g, '%') : gain.value
+  return <a className="tag tag--gain" href={src?.url} target="_blank" rel="noopener noreferrer" title={src?.label}>{value}</a>
 }
 
 function Member({ charKey, self, t }: { charKey: string; self: boolean; t: Dict }) {
@@ -157,7 +159,7 @@ function Constellations({ profile, guide, t }: { profile: ProfileData; guide: Gu
               <p className="con__head">
                 <b>{c.name[L]}</b>
                 {g && <ImpactTag impact={g.impact} t={t} />}
-                {g?.gain && guide && <Gain gain={g.gain} guide={guide} />}
+                {g?.gain && guide && <Gain gain={g.gain} guide={guide} lang={L} />}
               </p>
               {g?.note && <p>{g.note[L]}</p>}
               <details className="con__text" open={!g?.note}>
