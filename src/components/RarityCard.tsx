@@ -25,7 +25,7 @@ export function RarityCard({ name, title, element, rarity, splashUrl, iconUrl, t
         <div className="tcg__art">
           <img className="tcg__ph" src={iconUrl} alt="" width={256} height={256} decoding="async" />
           {state !== 'failed' && (
-            <img className="tcg__splash" src={splashUrl} alt={t.profile.artAlt(name)} width={2048} height={1024}
+            <img className="tcg__splash" src={splashUrl} crossOrigin="anonymous" alt={t.profile.artAlt(name)} width={2048} height={1024}
               decoding="async" fetchPriority="high"
               onLoad={() => setState('ready')} onError={() => setState('failed')} />
           )}

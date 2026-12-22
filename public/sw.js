@@ -2,7 +2,7 @@
 // visit), hashed build assets and remote images are cache-first, and the API
 // and Supabase are left to the network: the app keeps its own copy of the
 // showcase and stock in localStorage.
-const VERSION = 'v4'
+const VERSION = 'v5'
 const SHELL = `shell-${VERSION}`
 const ASSETS = `assets-${VERSION}`
 const IMAGES = `images-${VERSION}`
@@ -42,7 +42,9 @@ async function store(name, request, res) {
 async function cacheFirst(event, name) {
   const { request } = event
   const hit = await caches.match(request, { cacheName: name }).catch(() => undefined)
-  if (hit) return hit
+  // An opaque copy (from a plain <img>) is unreadable to a CORS request such
+  // as a WebGL texture: fetch it again and keep the readable copy instead.
+  if (hit && !(hit.type === 'opaque' && request.mode === 'cors')) return hit
   const res = await fetch(request)
   if (res.ok || res.type === 'opaque') event.waitUntil(store(name, request, res.clone()).catch(() => {}))
   return res
