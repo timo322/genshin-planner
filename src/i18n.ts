@@ -156,7 +156,7 @@ const fr = {
     weapons: 'Armes',
     signature: 'Signature',
     gameText: 'Texte du jeu',
-    sources: (v: string) => `Guide vérifié pour la version ${v}. Sources :`,
+    sources: (v: string) => `Fiche rédigée pour la version ${v}. Sources :`,
     impact: { low: 'Gain faible', mid: 'Bon gain', high: 'Gros gain', key: 'Essentielle' } as Record<'low' | 'mid' | 'high' | 'key', string>,
     keys: {
       E: 'Compétence', 'hold-E': 'Compétence maintenue', Q: 'Déchaînement', N: 'Attaque normale', CA: 'Attaque chargée',
@@ -318,7 +318,7 @@ const en: Dict = {
     weapons: 'Weapons',
     signature: 'Signature',
     gameText: 'Game text',
-    sources: (v) => `Guide checked for version ${v}. Sources:`,
+    sources: (v) => `Written for version ${v}. Sources:`,
     impact: { low: 'Small gain', mid: 'Good gain', high: 'Big gain', key: 'Essential' },
     keys: {
       E: 'Skill', 'hold-E': 'Held Skill', Q: 'Burst', N: 'Normal attack', CA: 'Charged attack',
