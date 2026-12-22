@@ -756,6 +756,20 @@ a.member__face:hover img { scale: 1.08; }
 a.member__face:hover span { color: var(--ink); }
 .member--self span { color: var(--ink); font-weight: 900; }
 
+/* Constellation sky (ConstellationSky): decoration above the list, the list
+   stays the content. Reserved height so nothing shifts when it loads. */
+.sky {
+  position: relative; height: clamp(220px, 34vw, 300px); margin-bottom: 14px; border-radius: var(--radius);
+  background:
+    radial-gradient(70% 90% at 50% 55%, color-mix(in oklab, var(--el) 14%, transparent), transparent 70%),
+    linear-gradient(180deg, #0d0b16, #120f1d);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden; touch-action: pan-y;
+}
+.sky__gl { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 600ms var(--ease-out); }
+.sky[data-on] .sky__gl { opacity: 1; }
+.con { transition: background var(--t-fast), box-shadow var(--t-fast), translate var(--t-mid) var(--ease-out); }
+.con[data-lit] { background: color-mix(in oklab, var(--el) 9%, var(--surface)); translate: 4px 0; }
 .cons { display: grid; gap: 10px; list-style: none; padding: 0; }
 .con { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; padding: 14px 16px; border-radius: var(--radius-sm); background: var(--surface); }
 .con--key { box-shadow: inset 3px 0 0 #ff9b80; }

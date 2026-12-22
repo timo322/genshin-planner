@@ -1,16 +1,11 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import { RarityCard } from './RarityCard'
+import { canUse3D } from '../lib/webgl'
 
 type Props = ComponentProps<typeof RarityCard>
 
 /** Canvas margin around the card, so particles and the tilted edge are not clipped. */
 const MARGIN = { x: 0.1, y: 0.1 }
-
-/** WebGL 2 is there and the user has not asked for less motion. */
-function canUse3D(): boolean {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false
-  try { return !!document.createElement('canvas').getContext('webgl2') } catch { return false }
-}
 
 /**
  * The profile card: the DOM RarityCard renders first and stays as the

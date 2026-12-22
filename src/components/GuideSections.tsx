@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Dict } from '../i18n'
 import { characterSummary, weaponSummary } from '../lib/gameData'
 import { loadProfileData, plainText, type ComboStep, type Guide, type Impact, type ProfileData } from '../lib/guide'
 import { onLinkClick, profilePath } from '../lib/route'
+import { ConstellationSky } from './ConstellationSky'
 
 type Loaded = Awaited<ReturnType<typeof loadProfileData>>
 const uiIcon = (icon: string) => `https://gi.yatta.moe/assets/UI/${icon}.png`
@@ -54,7 +55,7 @@ export function GuideSections({ charKey, t }: { charKey: string; t: Dict }) {
         </>
       ) : <p className="guide__pending">{t.guide.pending}</p>}
 
-      {profile && <Constellations profile={profile} guide={guide} t={t} />}
+      {profile && <Constellations charKey={charKey} profile={profile} guide={guide} t={t} />}
 
       {guide && guide.weapons.length > 0 && (
         <Section title={t.guide.weapons}>
@@ -156,16 +157,32 @@ function Combo({ steps, talents, t }: { steps: ComboStep[]; talents?: ProfileDat
   )
 }
 
-function Constellations({ profile, guide, t }: { profile: ProfileData; guide: Guide | null; t: Dict }) {
+/** Glow colour per impact: the strong ones stand out in the sky. */
+const STAR_COLOR: Partial<Record<Impact, string>> = { key: '#ff9b80', high: '#f2c14e' }
+
+function Constellations({ charKey, profile, guide, t }: { charKey: string; profile: ProfileData; guide: Guide | null; t: Dict }) {
   const L = t.lang
+  const [active, setActive] = useState<number | null>(null)
+  const [hot, setHot] = useState<number | null>(null)
+  const stars = useMemo(() => profile.constellations.map((c, i) => ({
+    iconUrl: c.icon ? uiIcon(c.icon) : null,
+    color: STAR_COLOR[guide?.constellations.find((x) => x.c === i + 1)?.impact ?? 'low'] ?? '',
+  })), [profile, guide])
+  const pick = (i: number) => {
+    setActive(i)
+    document.getElementById(`con-${i + 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }
   return (
     <Section title={t.guide.constellations}>
+      <ConstellationSky seed={charKey} stars={stars} active={hot ?? active} onPick={pick} onHover={setHot} />
       <ol className="cons">{profile.constellations.map((c, i) => {
         const g = guide?.constellations.find((x) => x.c === i + 1)
         return (
-          <li key={i} className={`con${g ? ` con--${g.impact}` : ''}`}>
+          <li key={i} id={`con-${i + 1}`} className={`con${g ? ` con--${g.impact}` : ''}`}
+            data-lit={hot === i || active === i ? '' : undefined}
+            onPointerEnter={() => setHot(i)} onPointerLeave={() => setHot(null)}>
             <span className="con__badge">
-              {c.icon && <img src={uiIcon(c.icon)} alt="" width={44} height={44} loading="lazy" decoding="async" />}
+              {c.icon && <img src={uiIcon(c.icon)} crossOrigin="anonymous" alt="" width={44} height={44} loading="lazy" decoding="async" />}
               <b>C{i + 1}</b>
             </span>
             <div>
