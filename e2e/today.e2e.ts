@@ -135,3 +135,16 @@ test('the roster lists every character, filters, and opens profiles without a UI
   await page.getByRole('link', { name: 'Retour à la page précédente' }).click()
   await expect(page).toHaveURL(/\/persos$/)
 })
+
+test('the roster wheel turns with the keyboard and opens the centre card', async ({ page }) => {
+  await page.goto('/persos')
+  await page.getByRole('button', { name: 'Carrousel' }).click()
+  const stage = page.getByRole('listbox')
+  await stage.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('.wheel__pos')).toHaveText(/^2 \//)
+  const name = (await page.locator('.wcard[aria-selected="true"] b').innerText()).trim()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/perso\/\d+/)
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+})

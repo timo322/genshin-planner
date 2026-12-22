@@ -3,6 +3,8 @@ import type { Dict } from '../i18n'
 import type { Element } from '../lib/game'
 import { ROSTER, type WeaponType } from '../lib/gameData'
 import { onLinkClick, profilePath } from '../lib/route'
+import { useStored } from '../lib/storage'
+import { RosterCarousel } from './RosterCarousel'
 
 const ELEMENTS: Element[] = ['pyro', 'hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo']
 const WEAPONS: WeaponType[] = ['sword', 'claymore', 'polearm', 'bow', 'catalyst']
@@ -16,6 +18,7 @@ export function Roster({ owned, t }: { owned: Set<string>; t: Dict }) {
   const [weapon, setWeapon] = useState<WeaponType | null>(null)
   const [rarity, setRarity] = useState<4 | 5 | null>(null)
   const [newest, setNewest] = useState(true)
+  const [view, setView] = useStored<'grid' | 'wheel'>('gp.rosterView', 'grid')
   const q = fold(useDeferredValue(query).trim())
 
   useEffect(() => {
@@ -49,9 +52,15 @@ export function Roster({ owned, t }: { owned: Set<string>; t: Dict }) {
           <button type="button" className="fchip" aria-pressed={newest} onClick={() => setNewest(true)}>{t.roster.newest}</button>
           <button type="button" className="fchip" aria-pressed={!newest} onClick={() => setNewest(false)}>{t.roster.oldest}</button>
         </div>
+        <div className="roster__chips" role="group" aria-label={t.roster.view}>
+          <button type="button" className="fchip" aria-pressed={view === 'grid'} onClick={() => setView('grid')}>{t.roster.grid}</button>
+          <button type="button" className="fchip" aria-pressed={view === 'wheel'} onClick={() => setView('wheel')}>{t.roster.wheel}</button>
+        </div>
       </div>
       <p className="roster__count" aria-live="polite">{t.roster.count(list.length)}</p>
-      {list.length === 0 ? <p className="roster__empty">{t.roster.none}</p> : (
+      {list.length === 0 ? <p className="roster__empty">{t.roster.none}</p> : view === 'wheel' ? (
+        <RosterCarousel key={`${element}|${weapon}|${rarity}|${newest}|${q}`} list={list} owned={owned} t={t} />
+      ) : (
         <ul className="roster__grid">
           {list.map((c) => {
             const name = c.name[t.lang]

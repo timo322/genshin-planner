@@ -859,3 +859,52 @@ a.member__face:hover span { color: var(--ink); }
   .rtile img { width: 60px; height: 60px; }
 }
 .rtile .rtile__ver { margin-top: 2px; font-size: .7rem; color: var(--ink-3); font-variant-numeric: tabular-nums; opacity: .8; }
+
+/* Roster wheel (RosterCarousel): CSS 3D cylinder, cards face outward and the
+   ring sits --wheel-r back so the centre card is at the screen plane. */
+.wheel { --wheel-r: 560px; --wcard-w: 168px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.wheel__stage {
+  position: relative; width: 100%; height: 300px; perspective: 1200px; perspective-origin: 50% 40%;
+  cursor: grab; touch-action: pan-y; user-select: none; outline: none; border-radius: var(--radius);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+.wheel__stage:active { cursor: grabbing; }
+.wheel__stage:focus-visible { box-shadow: 0 0 0 2px var(--accent); mask-image: none; }
+.wheel__ring {
+  position: absolute; left: 50%; top: 24px; width: 0; height: 0; list-style: none; padding: 0; margin: 0;
+  transform-style: preserve-3d; transform: translateZ(calc(var(--wheel-r) * -1));
+}
+.wcard {
+  position: absolute; left: calc(var(--wcard-w) / -2); top: 0; width: var(--wcard-w); height: 240px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 12px 14px;
+  border-radius: 18px; cursor: pointer; text-align: center; backface-visibility: hidden;
+  background:
+    radial-gradient(90% 60% at 50% 30%, color-mix(in oklab, var(--el) calc(var(--lit) * 30% + 10%), transparent), transparent 70%),
+    linear-gradient(180deg, var(--surface-2), var(--surface));
+  border: 2px solid var(--frame);
+  box-shadow: 0 18px 40px -18px rgb(0 0 0 / .8), 0 0 calc(var(--lit) * 34px) color-mix(in oklab, var(--frame) calc(var(--lit) * 60%), transparent);
+}
+.wcard.r5 { --frame: #d6a24e; }
+.wcard.r4 { --frame: #8f6fd6; }
+.wcard__art { display: grid; place-items: center; width: 128px; height: 128px; border-radius: 50%; overflow: hidden; }
+.wcard.r5 .wcard__art { background: linear-gradient(160deg, #8a5a2b, #c99a4e); }
+.wcard.r4 .wcard__art { background: linear-gradient(160deg, #5b4592, #9474d1); }
+.wcard__art img { width: 100%; height: 100%; pointer-events: none; }
+.wcard b { font-size: 1rem; font-weight: 900; line-height: 1.2; color: var(--ink); }
+.wcard small { color: var(--frame); letter-spacing: .1em; font-size: .8rem; }
+.wheel__info { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.wheel__meta { color: var(--ink-2); font-weight: 700; font-size: .9rem; }
+.wheel__open {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px;
+  background: var(--ink); color: var(--bg); font-weight: 900; text-decoration: none;
+  transition: translate var(--t-fast) var(--ease-out);
+}
+.wheel__open:hover { translate: 0 -2px; }
+.wheel__open:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.wheel__pos { font-size: .8rem; font-weight: 700; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) {
+  .wheel { --wheel-r: 480px; --wcard-w: 140px; } /* r = (w/2 + gap) / tan(STEP/2) */
+  .wheel__stage { height: 260px; }
+  .wcard { height: 208px; }
+  .wcard__art { width: 104px; height: 104px; }
+}
