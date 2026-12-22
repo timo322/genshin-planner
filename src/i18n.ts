@@ -100,7 +100,10 @@ const fr = {
   retry: 'Réessayer',
   refresh: 'Actualiser',
   stale: 'Hors ligne : dernière vitrine enregistrée.',
-  unsupported: (n: number) => (n === 1 ? '1 perso non pris en charge (Voyageur ou trop récent)' : `${n} persos non pris en charge (Voyageur ou trop récents)`),
+  unsupportedTraveler: 'Cet élément du Voyageur n’est pas encore pris en charge',
+  unsupportedNew: (n: number) => (n === 1
+    ? '1 perso trop récent pour l’app, ajouté à la prochaine mise à jour des données'
+    : `${n} persos trop récents pour l’app, ajoutés à la prochaine mise à jour des données`),
   errors: {
     invalid_uid: 'Cet UID n’existe pas.',
     not_found: 'Aucun joueur avec cet UID.',
@@ -218,7 +221,10 @@ const en: Dict = {
   retry: 'Try again',
   refresh: 'Refresh',
   stale: 'Offline: last saved showcase.',
-  unsupported: (n) => (n === 1 ? '1 character not supported (Traveler or too new)' : `${n} characters not supported (Traveler or too new)`),
+  unsupportedTraveler: 'This Traveler element is not supported yet',
+  unsupportedNew: (n) => (n === 1
+    ? '1 character too new for the app, added with the next data update'
+    : `${n} characters too new for the app, added with the next data update`),
   errors: {
     invalid_uid: 'This UID does not exist.',
     not_found: 'No player with this UID.',

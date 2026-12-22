@@ -56,7 +56,10 @@ export default function App() {
   const { characters, unsupported } = useMemo(() => {
     const entries = showcase.data?.characters ?? []
     const characters = entries.map(toCharacter).filter((c): c is Character => c !== null)
-    return { characters, unsupported: entries.length - characters.length }
+    const missing = entries.filter((e) => toCharacter(e) === null)
+    // Travelers (10000005 Aether, 10000007 Lumine) miss only for an element the data lacks.
+    const travelers = missing.filter((e) => e.id === 10000005 || e.id === 10000007).length
+    return { characters, unsupported: { travelers, others: missing.length - travelers } }
   }, [showcase.data])
   const plans = useMemo(
     () => sortPlans(characters.map((c) => planFor(c, effectiveTarget(c, targets[c.id]), stock, weekday))),
