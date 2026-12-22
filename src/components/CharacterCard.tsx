@@ -10,7 +10,6 @@ import { Roll } from './Roll'
 type Props = {
   plan: Plan
   rank: number
-  index: number
   t: Dict
   dayName: (offset: number) => string
   onAdd: (item: string, delta: number) => void
@@ -21,7 +20,7 @@ type Props = {
 
 type Float = { id: number; n: number }
 
-export function CharacterCard({ plan, rank, index, t, dayName, onAdd, customTarget, onTarget }: Props) {
+export function CharacterCard({ plan, rank, t, dayName, onAdd, customTarget, onTarget }: Props) {
   const [editing, setEditing] = useState(false)
   const { character: c, target, focus, books } = plan
   const name = c.name[t.lang]
@@ -57,7 +56,6 @@ export function CharacterCard({ plan, rank, index, t, dayName, onAdd, customTarg
     <article
       data-id={c.id}
       className={`card el-${c.element}${plan.openToday ? '' : ' card--later'}${plan.done ? ' card--done' : ''}`}
-      style={{ '--i': index } as React.CSSProperties}
     >
       <span className="card__rank" aria-hidden="true">{plan.done ? '✓' : rank}</span>
       <div className="card__portrait" aria-hidden="true">
@@ -104,9 +102,9 @@ export function CharacterCard({ plan, rank, index, t, dayName, onAdd, customTarg
             <span>/{focusBook.need[focus.tier]}</span>
             <small title={t.etaHint}>{t.eta(plan.eta)}</small>
           </p>
-          <button type="button" className="btn-add" onClick={() => add(stockKey(focus.series, focus.tier), 1)}
+          <button type="button" data-magnetic className="btn-add" onClick={() => add(stockKey(focus.series, focus.tier), 1)}
             aria-label={t.add(1, itemName(focus.series, focus.tier))}>+1</button>
-          <button type="button" className="btn-add" onClick={() => add(stockKey(focus.series, focus.tier), 3)}
+          <button type="button" data-magnetic className="btn-add" onClick={() => add(stockKey(focus.series, focus.tier), 3)}
             aria-label={t.add(3, itemName(focus.series, focus.tier))}>+3</button>
           {floats.map((f) => (
             <span key={f.id} className="card__float" aria-hidden="true"

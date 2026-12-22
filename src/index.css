@@ -69,7 +69,17 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .top {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px;
   padding: 16px clamp(16px, 3vw, 40px);
+  /* Sticky nav: resin and reset stay in reach while scrolling the cards. */
+  position: sticky; top: 0; z-index: 20;
+  border-bottom: 1px solid transparent;
+  transition: background var(--t-mid), border-color var(--t-mid), translate var(--t-mid) var(--ease-out);
 }
+.top[data-scrolled] {
+  background: color-mix(in oklab, var(--bg) 82%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+  border-bottom-color: var(--line);
+}
+.top[data-hidden] { translate: 0 -100%; }
 .brand { font-weight: 900; font-size: 1.6rem; letter-spacing: -.01em; display: flex; align-items: baseline; gap: 6px; margin-right: auto; }
 .brand span { color: var(--accent); }
 .brand em { font-style: normal; font-weight: 800; color: var(--ink-2); font-size: 1.1rem; }
@@ -189,10 +199,20 @@ button.pill:active { transform: scale(.97); }
   position: relative; display: flex; flex-direction: column; gap: 10px;
   padding: 14px; border-radius: var(--radius); background: var(--surface);
   border: 1px solid transparent;
-  transition: border-color var(--t-mid), background var(--t-mid);
-  animation: card-in var(--t-slow) var(--ease-out) backwards;
-  animation-delay: calc(var(--i, 0) * 35ms);
+  isolation: isolate; /* lets the spotlight sit between the background and the content */
+  transition: border-color var(--t-mid), background var(--t-mid),
+    opacity var(--t-slow) var(--ease-out) var(--reveal-delay, 0ms),
+    translate var(--t-slow) var(--ease-out) var(--reveal-delay, 0ms);
 }
+/* Scroll reveal (src/lib/fx.ts sets data-in). `translate`, not `transform`: FLIP reordering owns transform. */
+.card:not([data-in]) { opacity: 0; translate: 0 18px; }
+/* Cursor spotlight, tinted with the card's element. */
+.card::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 0%), color-mix(in oklab, var(--el) 16%, transparent), transparent 70%);
+  opacity: 0; transition: opacity var(--t-mid);
+}
+.card:hover::before { opacity: 1; }
 .card:hover { border-color: color-mix(in oklab, var(--el) 35%, transparent); }
 .card__rank {
   position: absolute; top: 22px; left: 22px; z-index: 1;
@@ -200,6 +220,9 @@ button.pill:active { transform: scale(.97); }
   background: var(--bg); font-weight: 900; font-size: .9rem; font-variant-numeric: tabular-nums;
 }
 .card__portrait {
+  /* Tilt toward the cursor (--rx, --ry from src/lib/fx.ts). */
+  transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform var(--t-mid) var(--ease-out);
   height: 112px; border-radius: 16px; display: grid; place-items: center; overflow: hidden;
   background:
     radial-gradient(120% 90% at 25% 15%, color-mix(in oklab, var(--el) 70%, white) 0%, transparent 60%),
@@ -330,6 +353,8 @@ button.pill:active { transform: scale(.97); }
   transition: transform var(--t-fast) var(--ease-out), background var(--t-fast);
 }
 .btn-add:hover { background: var(--el); }
+/* Magnetic buttons drift toward the cursor (--tx, --ty); `translate` leaves `transform` to :active. */
+[data-magnetic] { translate: var(--tx, 0) var(--ty, 0); transition: translate 220ms var(--ease-out), background var(--t-fast), transform var(--t-fast) var(--ease-out); }
 .btn-add:active { transform: scale(.9); transition-duration: 60ms; }
 .card__float {
   position: absolute; right: 8px; bottom: 100%; pointer-events: none;
@@ -509,6 +534,9 @@ button.pill:active { transform: scale(.97); }
     transition-duration: 1ms !important;
   }
   .card__float, .card__glint { display: none; }
+  .card:not([data-in]) { opacity: 1; translate: none; }
+  .top[data-hidden] { translate: none; }
+  .card__portrait { transform: none; }
 }
 
 /* ---------- Mobile ---------- */

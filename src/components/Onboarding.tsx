@@ -25,7 +25,7 @@ export function Onboarding({ t, onUid, onSample }: Props) {
           <input id={id} name="uid" inputMode="numeric" autoComplete="off" placeholder="700000000"
             aria-invalid={error} aria-describedby={`${id}-help`}
             onChange={() => error && setError(false)} />
-          <button type="submit" className="btn-primary">{t.uidSubmit}</button>
+          <button type="submit" data-magnetic className="btn-primary">{t.uidSubmit}</button>
         </div>
         <p id={`${id}-help`} className={error ? 'onboard__error' : 'onboard__help'} role={error ? 'alert' : undefined}>
           {error ? t.uidInvalid : t.uidHelp}

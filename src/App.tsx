@@ -7,6 +7,7 @@ import { SAMPLE_UID } from './data/sample'
 import { DICTS, LOCALE, type Lang } from './i18n'
 import { gameWeekday, nextReset, serverFromUid, type ResinSnapshot } from './lib/game'
 import { toCharacter, weaponsReady, type Character } from './lib/gameData'
+import { installPointerFx, installReveal, installStickyHeader } from './lib/fx'
 import { useShowcase } from './lib/showcase'
 import { stamp, useNow, useStock, useStored } from './lib/storage'
 import { useSync } from './lib/sync'
@@ -52,6 +53,15 @@ export default function App() {
   // 2024-01-07 was a Sunday: offset it to name any game weekday.
   const dayName = (offset: number) =>
     new Date(Date.UTC(2024, 0, 7 + ((weekday + offset) % 7))).toLocaleDateString(locale, { weekday: 'long', timeZone: 'UTC' })
+
+  // Decorative motion: sticky header, scroll reveal, cursor effects (src/lib/fx.ts).
+  const headerRef = useRef<HTMLElement>(null)
+  useEffect(() => installPointerFx(), [])
+  useEffect(() => (headerRef.current ? installStickyHeader(headerRef.current) : undefined), [])
+  useEffect(() => {
+    const main = document.querySelector('main')
+    return main ? installReveal(main, '.card') : undefined
+  }, [])
 
   // Weapon data arrives after first paint; rebuild characters once it is in.
   const [weaponsLoaded, setWeaponsLoaded] = useState(false)
@@ -110,7 +120,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="top">
+      <header className="top" ref={headerRef}>
         <p className="brand">{t.appName}<span aria-hidden="true">·</span><em>{t.today}</em></p>
         {server && (
           <div className="top__tools">
@@ -153,7 +163,7 @@ export default function App() {
                 <h2 className="sr-only-h">{t.yourCharacters}</h2>
                 <section className="grid" aria-label={t.yourCharacters} ref={gridRef}>
                   {plans.map((p, i) => (
-                    <CharacterCard key={p.character.id} plan={p} rank={i + 1} index={i} t={t} dayName={dayName} onAdd={add}
+                    <CharacterCard key={p.character.id} plan={p} rank={i + 1} t={t} dayName={dayName} onAdd={add}
                       customTarget={p.character.id in targets} onTarget={(next) => setTarget(p.character.id, next)} />
                   ))}
                 </section>

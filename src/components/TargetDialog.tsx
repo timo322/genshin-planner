@@ -120,7 +120,7 @@ export function TargetDialog({ character: c, name, target, t, onSave, onClose }:
           <button type="button" className="btn-link" onClick={() => { onSave(null); ref.current?.close() }}>{t.targetReset}</button>
           <span className="sheet__spacer" />
           <button type="button" className="btn-ghost" onClick={() => ref.current?.close()}>{t.cancel}</button>
-          <button type="submit" className="btn-primary">{t.save}</button>
+          <button type="submit" data-magnetic className="btn-primary">{t.save}</button>
         </footer>
       </form>
     </dialog>
