@@ -202,9 +202,10 @@ const ER_ROLL = 5.51
 /**
  * 20 useful substat rolls from a guide's substat order: enough ER rolls for
  * its target (at most 10), then about two thirds of the rest on the first
- * stat and the remainder on the second. CRIT splits 3 Rate : 5 DMG.
+ * stat and the remainder on the second. CRIT rolls are split so total Rate
+ * and DMG (base 5 % / 50 % plus the circlet) come closest to 1 : 2.
  */
-function rollsFrom(order: string[], er: number | undefined): Record<string, number> {
+function rollsFrom(order: string[], er: number | undefined, circlet: string): Record<string, number> {
   const rolls: Record<string, number> = {}
   const erRolls = er === undefined ? 0 : Math.min(10, Math.max(0, Math.ceil((er - 100) / ER_ROLL)))
   if (erRolls) rolls.CHARGE_EFFICIENCY = erRolls
@@ -214,7 +215,10 @@ function rollsFrom(order: string[], er: number | undefined): Record<string, numb
     const n = i === all.length - 1 ? left : Math.round(left * 2 / 3)
     left -= n
     if (c === 'crit') {
-      const rate = Math.round(n * 3 / 8)
+      const cr0 = 5 + (circlet === 'CRITICAL' ? 31.1 : 0), cd0 = 50 + (circlet === 'CRITICAL_HURT' ? 62.2 : 0)
+      const gap = (r: number) => Math.abs(2 * (cr0 + 3.31 * r) - (cd0 + 6.62 * (n - r)))
+      let rate = 0
+      for (let r = 1; r <= n; r++) if (gap(r) < gap(rate)) rate = r
       rolls.CRITICAL = (rolls.CRITICAL ?? 0) + rate
       rolls.CRITICAL_HURT = (rolls.CRITICAL_HURT ?? 0) + n - rate
     } else if (SUB_OF[c]) rolls[SUB_OF[c]] = (rolls[SUB_OF[c]] ?? 0) + n
@@ -253,7 +257,7 @@ export function recommendedBuild(guide: GuideLike | null, element: Element, weap
   const crit = circlet === 'CRITICAL' || circlet === 'CRITICAL_HURT'
   const scaling = ['ATTACK_PERCENT', 'HP_PERCENT', 'DEFENSE_PERCENT', 'ELEMENT_MASTERY'].includes(sands) ? sands : 'ATTACK_PERCENT'
   const rolls: Record<string, number> = guide?.subStats
-    ? rollsFrom(guide.subStats.order, guide.subStats.er)
+    ? rollsFrom(guide.subStats.order, guide.subStats.er, circlet)
     : crit
       ? { CRITICAL: 6, CRITICAL_HURT: 10, [scaling]: 2, CHARGE_EFFICIENCY: 2 }
       : { [scaling]: 12, CHARGE_EFFICIENCY: 6, CRITICAL: 2 }
