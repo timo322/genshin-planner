@@ -252,6 +252,7 @@ export default {
     weapons: [['Favonius Sword', 'mid'], ['Sacrificial Sword', 'mid'], ['Primordial Jade Cutter', 'mid']],
   },
   'Traveler (Cryo)': {
+    sources: [{ label: 'KQM · Cryo Traveler', url: 'https://kqm.gg/cryo-traveler' }, { label: 'FlipMeAC (X)', url: 'https://x.com/FlipMeAC' }],
     role: ['DPS Stellar-Conduct (Cryo)', 'Stellar-Conduct DPS (Cryo)'],
     dps: [
       ['Sa compétence crée une Étoile de givre qui suit l’équipe et tire des cristaux de glace en Cryo.', 'Their Skill creates a Frostpierce Star that follows the party and fires Cryo ice crystals.'],
@@ -260,12 +261,14 @@ export default {
       ['Priorité : déchaînement puis attaque normale. Recharge visée avec C1 et Exaiphanes : 105 à 130 % avec un seul autre Cryo, environ 30 % de moins avec 2 Cryo ou 2 Électro.', 'Priority: Burst then Normal Attack. ER target with C1 and Exaiphanes: 105 to 130% with one other Cryo, about 30% less with 2 Cryo or 2 Electro.'],
     ],
     teams: [
-      { n: ['Stellar-Conduct', 'Stellar-Conduct'], m: ['Traveler (Cryo)', 'Escoffier', 'Yae Miko', 'Sucrose'], t: ['Yae Miko apporte l’Électro, Escoffier le Cryo, Sucrose les buffs.', 'Yae Miko brings Electro, Escoffier Cryo, Sucrose the buffs.'] },
+      { n: ['Stellar-Conduct Yae', 'Stellar-Conduct Yae'], m: ['Traveler (Cryo)', 'Yae Miko', 'Odette', 'Qiqi'], t: ['162 637 DPS chez FlipMeAC (C2, Exaiphanes, 4 Disenchantment). Il fait 42 % des dégâts en 10 s de terrain sur 15,5 s. Yae Miko apporte l’Électro, Odette (Finale, Furnace) les buffs, Qiqi (Tenacity) les soins.', '162,637 DPS at FlipMeAC (C2, Exaiphanes, 4pc Disenchantment). They deal 42% of the damage over 10 s of field time per 15.5 s. Yae Miko brings Electro, Odette (Finale, Furnace) buffs, Qiqi (Tenacity) heals.'] },
+      { n: ['Stellar-Conduct Alyosha', 'Stellar-Conduct Alyosha'], m: ['Traveler (Cryo)', 'Alyosha', 'Odette', 'Qiqi'], t: ['121 394 DPS chez FlipMeAC, 139k avec Alyosha C6. Il fait 58 % des dégâts. Alyosha porte Furnace, Odette Disenchantment. Q d’Alyosha une rotation sur deux, sa compétence à la fin du terrain du Voyageur les autres fois.', '121,394 DPS at FlipMeAC, 139k with C6 Alyosha. They deal 58% of the damage. Alyosha wears Furnace, Odette Disenchantment. Alyosha bursts every other rotation, using the Skill at the end of the Traveler’s field time otherwise.'] },
     ],
-    combo: [['E', 'Q', 'N3'], ['E pour l’Étoile, Q, puis attaques normales : chaque coup déclenche un tir de l’Étoile.', 'E for the Star, Q, then normal attacks: each hit makes the Star fire.']],
+    combo: [['E', 'N2', 'CA', 'N2', 'Q', 'N2', 'CA'], ['Rotation FlipMeAC : Yae EEE, Odette EE, Qiqi E, puis le Voyageur fait E, 2 attaques + chargée, 2 attaques + Q, 2 attaques + chargée.', 'FlipMeAC rotation: Yae EEE, Odette EE, Qiqi E, then the Traveler does E, 2 attacks + charged, 2 attacks + Q, 2 attacks + charged.']],
     cons: 'mid high low mid low key',
+    consGains: { 6: ['+10–11 %', 1] },
     consNotes: {
-      6: ['Sa meilleure constellation. Ordre conseillé : C6, C2, C4, puis C1.', 'Their best constellation. Suggested order: C6, C2, C4, then C1.'],
+      6: ['Sa meilleure constellation : 179k contre 162,6k DPS avec Yae, 135k contre 121k avec Alyosha (FlipMeAC). Ordre conseillé : C6, C2, C4, puis C1.', 'Their best constellation: 179k vs 162.6k DPS with Yae, 135k vs 121k with Alyosha (FlipMeAC). Suggested order: C6, C2, C4, then C1.'],
     },
     weapons: [
       ['Exaiphanes Blade', 'key', 'sig', ['Gratuite, et loin devant les autres armes selon KQM.', 'Free, and far ahead of other weapons according to KQM.']],
