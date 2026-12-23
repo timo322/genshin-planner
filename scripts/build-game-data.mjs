@@ -383,6 +383,30 @@ function scalingOf(en, fr) {
     return rows
   })
 }
+function consTalentOf(name) {
+  const t = g.talents(name)
+  const c = g.constellations(name)
+  if (!t || !c) return null
+  const names = ['combat1', 'combat2', 'combat3'].map((k) => t[k]?.name)
+  return ['c3', 'c5'].map((k) => {
+    const text = c[k]?.description ?? ''
+    const i = names.findIndex((n) => n && text.includes(n))
+    return i < 0 ? null : i
+  })
+}
+function paramsOf(t) {
+  return ['combat1', 'combat2', 'combat3'].map((k) => {
+    const a = t?.[k]?.attributes
+    const out = {}
+    a?.labels.forEach((label) => {
+      const [name, tpl] = label.split('|')
+      const ids = [...(tpl ?? '').matchAll(/\{(param\d+):/g)].map((m) => m[1])
+      if (!ids.length) return
+      out[name] = ids.map((id) => (a.parameters[id] ?? []).map((x) => Math.round(x * 1e5) / 1e5))
+    })
+    return out
+  })
+}
 // Base HP/ATK/DEF and the ascension stat at each level step, for the team
 // calculator's build editor: [level, ascension, hp, atk, def, special]. The
 // special stat is in game units (EM raw, percent stats in %).
@@ -411,6 +435,11 @@ for (const key of Object.keys(characters)) {
   const profile = {
     talents: ['combat1', 'combat2', 'combat3'].map((k) => tal((t) => t[k]?.name)),
     scaling: scalingOf(g.talents(name), g.talents(name, { resultLanguage: 'French' })),
+    // Every talent row's first value per level (buffs, bonuses, durations),
+    // by English label: the kits read non-damage numbers from here.
+    params: paramsOf(g.talents(name)),
+    // Talent (0..2) whose level C3 and C5 raise by 3, read from their text.
+    consTalent: consTalentOf(name),
     base: baseStatsOf(key, name),
     // Enka's proud-skill group per combat talent: the key of the extra
     // levels constellations add (proudSkillExtraLevelMap).
@@ -503,4 +532,74 @@ if (Object.keys(history).length < 40) fail(`banner history: only ${Object.keys(h
 for (const h of Object.values(history)) delete h.ends
 await writeFile(new URL('../src/data/banner-history.json', import.meta.url), JSON.stringify(history) + '\n')
 console.log(`banner history: ${Object.keys(history).length} characters.`)
+
+// Weapon passives as calculator effects, parsed from genshin-db's effect
+// template ("Increases ATK by {0}") and the values of R1..R5. One entry per
+// sentence; sentences with a condition ("When", "After"…) are still counted
+// (full uptime, max stacks) and the calculator lets the user switch them off.
+const STAT_RULES = [
+  [/all elemental dmg bonus|elemental dmg bonus/i, 'allDmg'],
+  [/(?:normal and charged attack|normal attack and charged attack) dmg/i, 'dmg:normal,charged'],
+  [/elemental skill and elemental burst dmg/i, 'dmg:skill,burst'],
+  [/normal attack dmg/i, 'dmg:normal'],
+  [/charged attack dmg/i, 'dmg:charged'],
+  [/plunging attack dmg/i, 'dmg:plunge'],
+  [/elemental skill dmg/i, 'dmg:skill'],
+  [/elemental burst dmg/i, 'dmg:burst'],
+  [/elemental skill crit rate/i, 'cr:skill'],
+  [/elemental burst crit rate/i, 'cr:burst'],
+  [/charged attack crit rate/i, 'cr:charged'],
+  [/crit rate/i, 'cr'],
+  [/crit dmg/i, 'cd'],
+  [/elemental mastery/i, 'em'],
+  [/energy recharge/i, 'er'],
+  [/\bdef\b/i, 'def'],
+  [/max hp|\bhp\b/i, 'hp'],
+  [/\batk\b/i, 'atk'],
+  [/\bdmg\b/i, 'allDmg'],
+]
+const pctOf = (v) => (typeof v === 'string' && v.endsWith('%') ? Number(v.slice(0, -1)) / 100 : Number(v))
+const weaponMods = {}
+for (const wname of g.weapons('names', { matchCategories: true })) {
+  const w = g.weapons(wname)
+  if (!w || !weapons[w.id] || !w.effectTemplateRaw || !w.r1?.values) continue
+  const tpl = w.effectTemplateRaw.replace(/<[^>]+>/g, '')
+  const refs = [w.r1, w.r2, w.r3, w.r4, w.r5].map((r) => r?.values ?? w.r1.values)
+  const sentences = tpl.split(/(?<=\.)\s+/).filter(Boolean)
+  const out = []
+  for (const sentence of sentences) {
+    const stackM = /max(?:imum)?(?: of)? (\d+) stacks|up to (\d+) (?:stacks|times)|stack(?:s)? up to (\d+) times|(\d+) stacks max/i.exec(sentence)
+    const stacks = stackM ? Number(stackM[1] ?? stackM[2] ?? stackM[3] ?? stackM[4]) : 1
+    // "DMG increased by 40% of DEF": flat damage from a stat, not a DMG %; skipped.
+    const flatFromStat = /by (?:an additional )?\{\d+\} of (?:the wielder's |their |its |the equipping character's )?(?:max hp|def|atk|elemental mastery)/i.test(sentence)
+    const effects = []
+    // "X based on {1} of the wielder's Max HP": a stat from another stat.
+    const from = /(ATK|Elemental Mastery)[^.{]*?based on \{(\d+)\} of the wielder's (Max HP|Elemental Mastery|Energy Recharge|DEF)/i.exec(sentence)
+    if (flatFromStat && !from) continue
+    if (from) {
+      effects.push({ k: from[1].toLowerCase().startsWith('atk') ? 'atkFrom' : 'emFrom', from: { 'max hp': 'hp', 'elemental mastery': 'em', 'energy recharge': 'er', def: 'def' }[from[3].toLowerCase()], i: Number(from[2]) })
+    } else {
+      // Every "<stat> ... by {i}" / "{i} <stat>" pair in the sentence.
+      for (const m of sentence.matchAll(/([A-Za-z][A-Za-z '/]*?)\s+(?:is |are )?(?:increased |increases |boosted )?by \{(\d+)\}|\{(\d+)\}\s+(?:bonus )?([A-Za-z][A-Za-z ]*?)(?= for| and|,|\.|$)/g)) {
+        const label = (m[1] ?? m[4] ?? '').trim()
+        const i = Number(m[2] ?? m[3])
+        const rule = STAT_RULES.find(([re]) => re.test(label))
+        if (!rule) continue
+        effects.push({ k: rule[1], i })
+      }
+    }
+    if (!effects.length) continue
+    const conditional = /\b(when|after|upon|within|while|if|for \d|every|each|stack|hits? an opponent|on hit)\b/i.test(sentence)
+    out.push({
+      text: sentence,
+      conditional,
+      stacks,
+      effects: effects.map((e) => ({ ...e, v: refs.map((r) => pctOf(r[e.i])) })).filter((e) => e.v.every((x) => Number.isFinite(x))),
+    })
+    if (!out.at(-1).effects.length) out.pop()
+  }
+  if (out.length) weaponMods[w.id] = out
+}
+await writeFile(new URL('../src/data/weapon-mods.json', import.meta.url), JSON.stringify(weaponMods) + '\n')
+console.log(`weapon mods: ${Object.keys(weaponMods).length} weapons.`)
 

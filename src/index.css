@@ -1192,3 +1192,20 @@ a.member__face:hover span { color: var(--ink); }
   .mem__out { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mem__wide { grid-column: 1 / -1; }
 }
+.calc__mode { display: inline-flex; justify-self: start; padding: 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
+.calc__mode button { min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); font: inherit; font-weight: 800; cursor: pointer; }
+.calc__mode button[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
+.calc__combo { display: grid; gap: 8px; }
+.calc__combo label { font-size: .75rem; font-weight: 800; color: var(--ink-3); }
+.calc__combo textarea { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-size: .95rem; line-height: 1.5; resize: vertical; }
+.calc__errors { margin: 0; color: #f4937a; font-weight: 800; font-size: .88rem; }
+.calc__warn { margin: 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, #f2c14e 14%, transparent); color: #f2c14e; font-size: .82rem; font-weight: 700; }
+.calc__steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 16px; list-style: none; padding: 0; margin: 0; font-size: .85rem; }
+.calc__steps li { display: grid; grid-template-columns: 90px minmax(0, 1fr) auto; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--line); }
+.calc__steps li span:first-child { color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calc__steps b { font-variant-numeric: tabular-nums; }
+.mem__fx { display: grid; gap: 8px; }
+.mem__fx ul { display: grid; gap: 4px; list-style: none; padding: 0; margin: 0; }
+.mem__fx .dmg__check { align-items: flex-start; font-size: .82rem; line-height: 1.4; }
+.mem__fx .dmg__check input { margin-top: 2px; flex: none; }
+.mem__fx-tag { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--ink-3); font-size: .68rem; font-weight: 900; text-transform: uppercase; letter-spacing: .03em; }

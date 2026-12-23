@@ -144,8 +144,16 @@ test('the roster marquee shows four rows and opens a profile', async ({ page }) 
   const box = (await page.locator('.marquee__row').first().boundingBox())!
   const x = box.x + box.width / 2, y = box.y + box.height / 2
   await page.mouse.move(x, y) // pauses the row where there is a mouse
-  const name = await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest('a')?.querySelector('b')?.textContent?.trim() ?? '', [x, y])
-  await page.mouse.click(x, y)
+  // The row is paused: aim at the centre of the card nearest the middle (slanted cards leave gaps).
+  const target = await page.evaluate(([px, py]) => {
+    const row = document.elementFromPoint(px, py)?.closest('.marquee__row')
+    const cards = [...(row?.querySelectorAll('a') ?? [])].map((a) => ({ a, r: a.getBoundingClientRect() })).filter(({ r }) => r.left >= 0 && r.right <= innerWidth)
+    cards.sort((p, q) => Math.abs(p.r.left + p.r.width / 2 - px) - Math.abs(q.r.left + q.r.width / 2 - px))
+    const c = cards[0]
+    return c ? { x: c.r.left + c.r.width / 2, y: c.r.top + c.r.height / 2, name: c.a.querySelector('b')?.textContent?.trim() ?? '' } : null
+  }, [x, y])
+  const name = target!.name
+  await page.mouse.click(target!.x, target!.y)
   await expect(page).toHaveURL(/\/perso\/\d+/)
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
 })
@@ -191,6 +199,7 @@ test('the team calculator mixes a showcase character and a hand build', async ({
   const nahida = page.locator('.mem').first()
   await expect(nahida.getByRole('heading', { name: 'Nahida' })).toBeVisible()
   await expect(nahida.getByRole('button', { name: 'Vitrine' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Nombre de coups' }).click()
   await nahida.getByLabel('Nombre de « DGT appui simple » par rotation').fill('2')
   await page.locator('.calc__any select').selectOption({ label: 'Bennett' })
   const bennett = page.locator('.mem').nth(1)
@@ -231,4 +240,19 @@ test('the banners page gives advice per featured 5★ and wish odds', async ({ p
   await expect(cards.nth(1).locator('.feat__advice')).toContainText('Nahida')
   await page.locator('.pity input').nth(1).fill('16000')
   await expect(page.locator('.pity__result')).toContainText('Avec 100 vœux')
+})
+
+test('a written combo is computed with each character’s effects', async ({ page }) => {
+  await page.goto('/calcul')
+  for (const name of ['Yae Miko', 'Odette', 'Valeriy', 'Mitya']) await page.locator('.calc__any select').selectOption({ label: name })
+  await expect(page.locator('.mem')).toHaveCount(4)
+  await page.getByLabel('Ton combo').fill('yae compétence x3 > odette compétence1 + compétence2 > valeriy compétence + attaque chargée + ultime > mitya compétence chargée + attaque chargée x5 + ultime')
+  await expect(page.locator('.calc__errors')).toHaveCount(0)
+  await expect(page.locator('.calc__steps li')).toHaveCount(9)
+  await expect(page.locator('.calc__bars li')).toHaveCount(4)
+  // Yae's kit lists her passive; switching it off lowers the total.
+  const total = page.locator('.calc__result b').nth(1)
+  const before = await total.innerText()
+  await page.locator('.mem').first().getByLabel(/Passif : DGT des sakuras/).uncheck()
+  await expect(total).not.toHaveText(before)
 })

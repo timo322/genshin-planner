@@ -6,6 +6,9 @@ import { characterSummary, ROSTER, weaponSummary, type Character, type Element }
 import { loadProfileData, loadWeaponStats, type ArtifactSet, type ProfileData, type WeaponStats } from '../lib/guide'
 import { onLinkClick, profilePath } from '../lib/route'
 import { useStored } from '../lib/storage'
+import { actionsOf, kitOf, modsOf, runCombo, type MemberIn } from '../lib/teamKit'
+import { parseCombo, type ComboCandidate, norm } from '../lib/combo'
+import type { Profile as KitProfile } from '../lib/kit'
 import {
   buffed, buildStats, GOBLET_OF, hitKey, MAIN_CHOICES, MAIN_VALUE, P, possibleResonances, ROLL_VALUE, rotationDamage, setBonusOf,
   showcaseStats, SUBSTATS, type BaseStats, type Buff, type Build, type MainSlot, type Resonances,
@@ -21,10 +24,20 @@ type Member = {
   reaction: Reaction
   infusion: boolean
   counts: Record<string, number>
+  /** Hand builds: constellation and weapon refinement (showcase: from Enka). */
+  cons?: number
+  refine?: number
+  /** Kit and weapon effects the user switched (see teamKit.modsOf). */
+  toggled?: string[]
 }
-type Team = { members: (Member | null)[]; duration: number; enemy: Enemy; resonances: Partial<Resonances> }
+type Team = {
+  members: (Member | null)[]; duration: number; enemy: Enemy; resonances: Partial<Resonances>
+  /** 'combo': a written combo with passives, constellations and weapons; 'counts': hit counts. */
+  mode?: 'combo' | 'counts'
+  combo?: string
+}
 
-const TEAM0: Team = { members: [null, null, null, null], duration: 20, enemy: DEFAULT_ENEMY, resonances: {} }
+const TEAM0: Team = { members: [null, null, null, null], duration: 20, enemy: DEFAULT_ENEMY, resonances: {}, mode: 'combo', combo: '' }
 const BUFF0: Buff = { atkPct: 0, atkFlat: 0, dmgPct: 0 }
 
 const defaultBuild = (element: Element, weaponId: number | null): Build => ({
@@ -98,6 +111,17 @@ export function CalcPage({ characters, t }: Props) {
     if (!loaded || !weaponStats) return null
     return evaluate(m, loaded, characters.find((c) => c.key === m.key), weaponStats, activeRes, team.enemy)
   })
+  const mode = team.mode ?? 'counts'
+  const inputs = results.flatMap((r) => (r ? [r.input] : []))
+  const candidates: ComboCandidate[] = inputs.map((x) => {
+    const name = characterSummary(x.key)?.name
+    const names = [...new Set([name?.fr, name?.en].filter((n): n is string => !!n).map((n) => norm(n.replace(/\s*\(.*\)$/, ''))))]
+    const actions = actionsOf(x.key, x.profile)
+    return { key: x.key, names, actions: new Set(Object.keys(actions)), words: kitOf(x.key)?.words, chain: Object.keys(actions).filter((a) => /^N\d$/.test(a)).length, team: true }
+  })
+  const parsed = mode === 'combo' ? parseCombo(team.combo ?? '', candidates) : null
+  const comboOut = parsed && weaponStats ? runCombo(inputs, parsed.steps, team.enemy) : null
+  if (comboOut) results.forEach((r) => { if (r) r.damage = comboOut.members.find((x) => x.key === r.input.key)?.damage ?? 0 })
   const total = results.reduce((s, r) => s + (r?.damage ?? 0), 0)
   const dps = team.duration > 0 ? total / team.duration : 0
   const L = t.lang
@@ -159,6 +183,33 @@ export function CalcPage({ characters, t }: Props) {
         )}
       </div>
 
+      <div className="calc__mode" role="group" aria-label={t.calc.modeLabel}>
+        <button type="button" aria-pressed={mode === 'combo'} onClick={() => setTeam({ ...team, mode: 'combo' })}>{t.calc.modeCombo}</button>
+        <button type="button" aria-pressed={mode === 'counts'} onClick={() => setTeam({ ...team, mode: 'counts' })}>{t.calc.modeCounts}</button>
+      </div>
+      {mode === 'combo' && (
+        <div className="calc__combo">
+          <label htmlFor="combo-text">{t.calc.comboLabel}</label>
+          <textarea id="combo-text" rows={4} value={team.combo ?? ''} placeholder={t.calc.comboPlaceholder}
+            onChange={(e) => setTeam({ ...team, combo: e.target.value })} />
+          <p className="guide__note">{t.calc.comboHint}</p>
+          {parsed && parsed.errors.length > 0 && (
+            <p className="calc__errors" role="alert">{t.calc.comboErrors(parsed.errors.map((e) => `« ${e.text} »`).join(', '))}</p>
+          )}
+          {comboOut && parsed && parsed.steps.length > 0 && (
+            <ol className="calc__steps">
+              {comboOut.members.flatMap((mo) => mo.byAction.map((a) => (
+                <li key={mo.key + a.action}>
+                  <span>{characterSummary(mo.key)?.name[L]}</span>
+                  <span>{t.calc.actionName(a.action)}{a.count > 1 ? ` ×${a.count}` : ''}</span>
+                  <b>{fmt(a.damage)}</b>
+                </li>
+              )))}
+            </ol>
+          )}
+        </div>
+      )}
+
       <div className="calc__result" role="status">
         <div><span>{t.calc.teamDps}</span><b>{fmt(dps)}</b></div>
         <div><span>{t.calc.total}</span><b>{fmt(total)}</b></div>
@@ -180,7 +231,7 @@ export function CalcPage({ characters, t }: Props) {
           <li key={i} className="mem" data-empty={!m || undefined}>
             {m
               ? <MemberPanel m={m} loaded={profiles.get(m.key)} own={characters.find((c) => c.key === m.key)} weaponStats={weaponStats} enemy={team.enemy}
-                  result={results[i]} onChange={(next) => setMember(i, next)} t={t} />
+                  result={results[i]} mode={mode} onChange={(next) => setMember(i, next)} t={t} />
               : <p className="mem__empty">{t.calc.empty(i + 1)}</p>}
           </li>
         ))}
@@ -218,19 +269,32 @@ function evaluate(m: Member, loaded: Loaded, own: Character | undefined, weaponS
   }
   if (!stats) return null
   const final = buffed(stats, m.buff, res)
-  const talents = talentLevels(m, own, profile)
+  const showcase = m.source === 'showcase' && !!own?.combat
+  const cons = showcase ? own!.combat!.cons : m.cons ?? 0
+  // Hand builds: C3 and C5 add 3 levels to the talent their text names.
+  const talents = showcase ? talentLevels(m, own, profile) : m.talents.map((n, i) => {
+    const ct = (profile as { consTalent?: (number | null)[] }).consTalent ?? []
+    return Math.min(15, n + (cons >= 3 && ct[0] === i ? 3 : 0) + (cons >= 5 && ct[1] === i ? 3 : 0))
+  }) as [number, number, number]
+  const weaponId = showcase ? own!.weapon?.id ?? null : m.build.weaponId
+  const refine = showcase ? own!.combat!.weaponRefine : m.refine ?? 1
   const damage = rotationDamage({
     stats: final, scaling: profile.scaling, talents, talentBonus, element: sum.element, weaponType: profileWeapon(m.key),
     infusion: m.infusion, reaction: m.reaction, charLevel, counts: m.counts,
   }, enemy)
-  return { damage, stats: final, talents }
+  const input: MemberIn = {
+    key: m.key, stats: final, profile: profile as unknown as KitProfile, element: sum.element, weaponType: profileWeapon(m.key),
+    weaponId, refine, infusion: m.infusion, reaction: m.reaction, charLevel, levels: talents, cons, toggled: m.toggled ?? [],
+    extra: talentBonus.some((x) => x) ? [{ id: 'set2', label: { fr: '', en: '' }, fx: (['normal', 'skill', 'burst'] as const).flatMap((tag, i) => talentBonus[i] ? [{ k: 'dmg' as const, v: talentBonus[i], tags: [tag === 'normal' ? 'normal' as const : tag] }] : []) }] : [],
+  }
+  return { damage, stats: final, talents, input }
 }
 
 const profileWeapon = (key: string) => ROSTER.find((r) => r.key === key)?.weapon ?? 'sword'
 
-function MemberPanel({ m, loaded, own, weaponStats, enemy, result, onChange, t }: {
+function MemberPanel({ m, loaded, own, weaponStats, enemy, result, mode, onChange, t }: {
   m: Member; loaded: Loaded | undefined; own: Character | undefined; weaponStats: WeaponStats | null; enemy: Enemy
-  result: ReturnType<typeof evaluate> | null; onChange: (m: Member | null) => void; t: Dict
+  result: ReturnType<typeof evaluate> | null; mode: 'combo' | 'counts'; onChange: (m: Member | null) => void; t: Dict
 }) {
   const L = t.lang
   const sum = characterSummary(m.key)
@@ -277,6 +341,16 @@ function MemberPanel({ m, loaded, own, weaponStats, enemy, result, onChange, t }
                 }} />
               </label>
             ))}
+            <label>{t.calc.cons}
+              <select value={m.cons ?? 0} onChange={(e) => set({ cons: Number(e.target.value) })}>
+                {[0, 1, 2, 3, 4, 5, 6].map((c) => <option key={c} value={c}>C{c}</option>)}
+              </select>
+            </label>
+            <label>{t.calc.refine}
+              <select value={m.refine ?? 1} onChange={(e) => set({ refine: Number(e.target.value) })}>
+                {[1, 2, 3, 4, 5].map((r) => <option key={r} value={r}>R{r}</option>)}
+              </select>
+            </label>
             <label className="mem__wide">{t.calc.weapon}
               <select value={m.build.weaponId ?? ''} onChange={(e) => setBuild({ weaponId: e.target.value ? Number(e.target.value) : null })}>
                 <option value="">{t.calc.noWeapon}</option>
@@ -335,7 +409,11 @@ function MemberPanel({ m, loaded, own, weaponStats, enemy, result, onChange, t }
         )}
       </div>
 
-      {loaded?.profile.scaling && (
+      {mode === 'combo' && result && (
+        <Effects m={m} input={result.input} onChange={(toggled) => set({ toggled })} t={t} />
+      )}
+
+      {mode === 'counts' && loaded?.profile.scaling && (
         <div className="mem__rot">
           <h3 className="dmg__sub">{t.calc.rotation}</h3>
           {loaded.profile.scaling.map((rows, ti) => rows.length > 0 && (
@@ -401,3 +479,36 @@ function MemberPanel({ m, loaded, own, weaponStats, enemy, result, onChange, t }
 const setOptions = (sets: Record<string, ArtifactSet>, L: 'fr' | 'en') =>
   Object.entries(sets).filter(([, s]) => s.rarity >= 4).sort((a, b) => a[1].name[L].localeCompare(b[1].name[L]))
     .map(([id, s]) => <option key={id} value={id}>{s.name[L]}</option>)
+
+function Effects({ m, input, onChange, t }: { m: Member; input: MemberIn; onChange: (toggled: string[]) => void; t: Dict }) {
+  const L = t.lang
+  const kit = kitOf(m.key)
+  const mods = modsOf(input)
+  const toggled = m.toggled ?? []
+  const flip = (id: string) => onChange(toggled.includes(id) ? toggled.filter((x) => x !== id) : [...toggled, id])
+  return (
+    <div className="mem__fx">
+      <h3 className="dmg__sub">{t.calc.effects}</h3>
+      {kit?.note && <p className="guide__note">{kit.note[L]}</p>}
+      {!kit && <p className="calc__warn">{t.calc.notCoded}</p>}
+      {mods.length > 0 && (
+        <ul>
+          {mods.map(({ mod, on, source }) => (
+            <li key={source + mod.id}>
+              <label className="dmg__check">
+                <input type="checkbox" checked={on} onChange={() => flip(`${source}:${mod.id}`)} />
+                <span>
+                  {source === 'weapon' && <small className="mem__fx-tag">{t.calc.weaponTag}</small>}
+                  {mod.team && <small className="mem__fx-tag">{t.calc.teamTag}</small>}
+                  {mod.conditional && <small className="mem__fx-tag">{t.calc.condTag}</small>}
+                  {mod.label[L]}
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+

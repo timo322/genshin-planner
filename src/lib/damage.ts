@@ -97,8 +97,9 @@ export function resMultiplier(res: number) {
   return 1 / (4 * res + 1)
 }
 
-export const defMultiplier = (charLevel: number, enemyLevel: number) =>
-  (charLevel + 100) / (charLevel + 100 + enemyLevel + 100)
+/** `shred`: share of the enemy's DEF removed or ignored (0..1). */
+export const defMultiplier = (charLevel: number, enemyLevel: number, shred = 0) =>
+  (charLevel + 100) / (charLevel + 100 + (enemyLevel + 100) * (1 - Math.min(0.9, shred)))
 
 export type Hit = { nonCrit: number; crit: number; avg: number }
 
