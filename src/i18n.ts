@@ -311,7 +311,7 @@ const fr = {
     modeCombo: 'Combo',
     modeCounts: 'Nombre de coups',
     comboLabel: 'Ton combo',
-    comboPlaceholder: 'yae E x3 > odette E1 + E2 > valeriy E + CA + Q > mitya hE + CA x5 + Q + CA x5',
+    comboPlaceholder: 'mitya hE > yae E x3 > odette E1 + E2 > valeriy E + CA + Q > mitya CA x5 + Q + CA x5',
     legendTitle: 'Légende',
     legend: [
       ['E', 'Compétence élémentaire (appui court)'],
@@ -699,7 +699,7 @@ const en: Dict = {
     modeCombo: 'Combo',
     modeCounts: 'Hit counts',
     comboLabel: 'Your combo',
-    comboPlaceholder: 'yae E x3 > odette E1 + E2 > valeriy E + CA + Q > mitya hE + CA x5 + Q + CA x5',
+    comboPlaceholder: 'mitya hE > yae E x3 > odette E1 + E2 > valeriy E + CA + Q > mitya CA x5 + Q + CA x5',
     legendTitle: 'Legend',
     legend: [
       ['E', 'Elemental Skill (tap)'],
