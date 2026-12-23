@@ -6,7 +6,7 @@ import { ShowcaseStatus } from './components/ShowcaseStatus'
 import { SAMPLE_UID } from './data/sample'
 import { DICTS, LOCALE, type Lang } from './i18n'
 import { gameWeekday, nextReset, serverFromUid, type ResinSnapshot } from './lib/game'
-import { toCharacter, weaponsReady, type Character } from './lib/gameData'
+import { toCharacter, trackedCharacter, weaponsReady, type Character, type Tracked } from './lib/gameData'
 import { installPointerFx, installReveal, installStickyHeader } from './lib/fx'
 import { useShowcase } from './lib/showcase'
 import { stamp, useNow, useStock, useStored } from './lib/storage'
@@ -42,6 +42,20 @@ export default function App() {
     },
     [setTargets],
   )
+  // Characters followed by hand from their profile (not in the showcase), keyed by data key.
+  const [tracked, setTrackedAll] = useStored<Record<string, Tracked>>('gp.tracked', {})
+  const setTracked = useCallback(
+    (key: string, next: Tracked | null) => {
+      stamp(`track:${key}`)
+      setTrackedAll((prev) => {
+        const out = { ...prev }
+        if (next) out[key] = next
+        else delete out[key]
+        return out
+      })
+    },
+    [setTrackedAll],
+  )
   const now = useNow()
   const route = useRoute()
   const t = DICTS[lang]
@@ -73,12 +87,19 @@ export default function App() {
   const { characters, unsupported } = useMemo(() => {
     // No weapon until its data is in (the plan treats it like a showcase without one).
     const entries = (showcase.data?.characters ?? []).map((e) => (weaponsLoaded ? e : { ...e, weapon: undefined }))
-    const characters = entries.map(toCharacter).filter((c): c is Character => c !== null)
+    const shown = entries.map(toCharacter).filter((c): c is Character => c !== null)
+    // A followed character joins unless the showcase already has it (the showcase is fresher).
+    const inShowcase = new Set(shown.map((c) => c.key))
+    const manual = Object.entries(tracked)
+      .filter(([key]) => !inShowcase.has(key))
+      .map(([key, v]) => trackedCharacter(key, v))
+      .filter((c): c is Character => c !== null)
+    const characters = [...shown, ...manual]
     const missing = entries.filter((e) => toCharacter(e) === null)
     // Travelers (10000005 Aether, 10000007 Lumine) miss only for an element the data lacks.
     const travelers = missing.filter((e) => e.id === 10000005 || e.id === 10000007).length
     return { characters, unsupported: { travelers, others: missing.length - travelers } }
-  }, [showcase.data, weaponsLoaded])
+  }, [showcase.data, weaponsLoaded, tracked])
   const plans = useMemo(
     () => sortPlans(characters.map((c) => planFor(c, effectiveTarget(c, targets[c.id]), stock, weekday))),
     [characters, targets, stock, weekday],
@@ -161,7 +182,9 @@ export default function App() {
         ) : route.name === 'profile' ? (
           // No UID needed: any character's profile is readable; the plan part needs the showcase.
           !server || plans.length > 0 || showcase.status !== 'loading'
-            ? <ProfilePage charKey={route.key} plan={plans.find((p) => p.character.key === route.key)} t={t} />
+            ? <ProfilePage charKey={route.key} plan={plans.find((p) => p.character.key === route.key)} t={t}
+                tracked={tracked[route.key]} hasUid={!!server}
+                onTrack={(next) => setTracked(route.key, next)} />
             : <p className="profile__loading" aria-busy="true">{t.loading}</p>
         ) : !server ? (
           <Onboarding t={t} onUid={setUid} onSample={() => setUid(SAMPLE_UID)} />

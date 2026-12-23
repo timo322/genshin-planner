@@ -1,12 +1,17 @@
 import { useEffect } from 'react'
 import type { Dict } from '../i18n'
-import { characterSummary, profileOf } from '../lib/gameData'
+import { characterSummary, profileOf, type Tracked } from '../lib/gameData'
 import { goBack, ROSTER_PATH } from '../lib/route'
 import type { Plan } from '../plan'
 import { GuideSections } from './GuideSections'
 import { ProfileCard } from './ProfileCard'
+import { TrackForm } from './TrackForm'
 
-type Props = { charKey: string; plan: Plan | undefined; t: Dict }
+type Props = {
+  charKey: string; plan: Plan | undefined; t: Dict
+  /** Follow-by-hand state; the form shows for characters the showcase lacks. */
+  tracked: Tracked | undefined; hasUid: boolean; onTrack: (next: Tracked | null) => void
+}
 
 function BackLink({ t }: { t: Dict }) {
   return (
@@ -22,7 +27,7 @@ function BackLink({ t }: { t: Dict }) {
   )
 }
 
-export function ProfilePage({ charKey, plan, t }: Props) {
+export function ProfilePage({ charKey, plan, t, tracked, hasUid, onTrack }: Props) {
   // Any character has a profile; the plan part only exists for showcase ones.
   const c = plan?.character ?? (() => {
     const s = characterSummary(charKey)
@@ -84,7 +89,7 @@ export function ProfilePage({ charKey, plan, t }: Props) {
               <dd>{t.level(plan.target.level, plan.target.level)}</dd>
               <dd className="profile__sub">{t.talents} {plan.target.talents.join(' / ')}</dd>
             </div>
-            <div className="profile__weapon">
+            {!plan.character.manual && <div className="profile__weapon">
               <dt>{t.profile.equipped}</dt>
               {w ? (
                 <dd>
@@ -95,7 +100,7 @@ export function ProfilePage({ charKey, plan, t }: Props) {
                   </span>
                 </dd>
               ) : <dd className="profile__sub">{t.profile.noWeapon}</dd>}
-            </div>
+            </div>}
           </dl>
 
           <div className="profile__progress">
@@ -105,7 +110,8 @@ export function ProfilePage({ charKey, plan, t }: Props) {
               <i style={{ width: `${pct}%` }} />
             </div>
           </div>
-          </>) : <p className="profile__note">{t.profile.notFound}</p>}
+          {plan.character.manual && <TrackForm name={name} tracked={tracked} hasUid={hasUid} onTrack={onTrack} t={t} />}
+          </>) : <TrackForm name={name} tracked={tracked} hasUid={hasUid} onTrack={onTrack} t={t} />}
         </div>
       </div>
       <GuideSections charKey={c.key} element={c.element} worn={c.artifacts} t={t} />

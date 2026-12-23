@@ -47,7 +47,9 @@ const SEQ_OVERLAP = 50
 const PAGE = 1000
 
 // --- local <-> sync-key mapping ---------------------------------------------
-// "uid" -> gp.uid, "resin" -> gp.resin, "target:<id>" -> gp.targets[id].
+// "uid" -> gp.uid, "resin" -> gp.resin, "target:<id>" -> gp.targets[id],
+// "track:<key>" -> gp.tracked[key].
+const MAPS = { 'target:': 'gp.targets', 'track:': 'gp.tracked' } as const
 
 function readLocalKv(meta: KvMeta): Record<string, Stamped> {
   const out: Record<string, Stamped> = {}
@@ -56,23 +58,26 @@ function readLocalKv(meta: KvMeta): Record<string, Stamped> {
   if (uid !== null || meta.uid) out.uid = { value: uid, at: at('uid') }
   const resin = readStored<unknown>('gp.resin', null)
   if (resin !== null || meta.resin) out.resin = { value: resin, at: at('resin') }
-  const targets = readStored<Record<string, unknown>>('gp.targets', {})
-  const keys = new Set([...Object.keys(targets).map((id) => `target:${id}`), ...Object.keys(meta).filter((k) => k.startsWith('target:'))])
-  for (const k of keys) out[k] = { value: targets[k.slice(7)] ?? null, at: at(k) }
+  for (const [prefix, storeKey] of Object.entries(MAPS)) {
+    const map = readStored<Record<string, unknown>>(storeKey, {})
+    const keys = new Set([...Object.keys(map).map((id) => prefix + id), ...Object.keys(meta).filter((k) => k.startsWith(prefix))])
+    for (const k of keys) out[k] = { value: map[k.slice(prefix.length)] ?? null, at: at(k) }
+  }
   return out
 }
 
 function applyLocalKv(apply: Record<string, Stamped>) {
-  let targets: Record<string, unknown> | null = null
+  const maps = new Map<string, Record<string, unknown>>()
   for (const [k, { value }] of Object.entries(apply)) {
-    if (k === 'uid' || k === 'resin') writeStored(`gp.${k}`, value)
-    else if (k.startsWith('target:')) {
-      targets ??= { ...readStored<Record<string, unknown>>('gp.targets', {}) }
-      if (value === null) delete targets[k.slice(7)]
-      else targets[k.slice(7)] = value
-    }
+    if (k === 'uid' || k === 'resin') { writeStored(`gp.${k}`, value); continue }
+    const prefix = (Object.keys(MAPS) as (keyof typeof MAPS)[]).find((p) => k.startsWith(p))
+    if (!prefix) continue
+    const map = maps.get(prefix) ?? { ...readStored<Record<string, unknown>>(MAPS[prefix], {}) }
+    maps.set(prefix, map)
+    if (value === null) delete map[k.slice(prefix.length)]
+    else map[k.slice(prefix.length)] = value
   }
-  if (targets) writeStored('gp.targets', targets)
+  for (const [prefix, map] of maps) writeStored(MAPS[prefix as keyof typeof MAPS], map)
 }
 
 // --- one sync pass ------------------------------------------------------------

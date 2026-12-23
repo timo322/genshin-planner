@@ -65,6 +65,7 @@ export function CharacterCard({ plan, rank, t, dayName, onAdd, customTarget, onT
 
       <div className="card__plate">
         <h3><a href={profilePath(c.key)} onClick={onLinkClick} aria-label={t.profile.open(name)}>{name}</a></h3>
+        {c.manual && <span className="card__manual">{t.track.badge}</span>}
         <span className="card__ribbon">{t.element[c.element]}</span>
       </div>
       <button type="button" className={`card__goal${customTarget ? ' card__goal--custom' : ''}`}

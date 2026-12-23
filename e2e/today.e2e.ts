@@ -163,3 +163,22 @@ test('a profile recommends artifact sets and shows the ones a showcase character
   await expect(section.locator('.apick').first()).toContainText('Souvenir de forêt')
   await expect(section.locator('.apick').first()).toContainText('4 pièces')
 })
+
+test('a character outside the showcase can be followed by hand and joins Today', async ({ page }) => {
+  await openSample(page)
+  await page.goto('/perso/10000078') // Alhaitham: not in the sample showcase
+  await page.getByRole('button', { name: 'Suivre ce perso' }).click()
+  await page.getByLabel('Niveau').selectOption({ label: '80 (élevé)' })
+  await page.getByLabel('Compétence').selectOption('8')
+  await page.getByRole('button', { name: 'Suivre ce perso' }).click()
+  await expect(page.getByText('Suivi à la main : niveau 80, aptitudes 1 / 8 / 1.')).toBeVisible()
+  await page.goto('/')
+  const card = page.locator('.card', { hasText: 'Alhaitham' })
+  await expect(card).toBeVisible()
+  await expect(card.locator('.card__manual')).toHaveText('Suivi à la main')
+  // Stop following: the card leaves Today.
+  await page.goto('/perso/10000078')
+  await page.getByRole('button', { name: 'Ne plus suivre' }).click()
+  await page.goto('/')
+  await expect(page.locator('.card', { hasText: 'Alhaitham' })).toHaveCount(0)
+})

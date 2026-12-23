@@ -170,6 +170,32 @@ export type Character = {
   /** Equipped weapon, when the showcase sends it and the data knows it. */
   weapon: Weapon | null
   artifacts: Artifact[]
+  /** Followed by hand from its profile, not from the showcase. */
+  manual?: true
+}
+
+/** A character followed by hand (gp.tracked): what the player typed in. */
+export type Tracked = { level: number; ascension: number; talents: [number, number, number] }
+
+/** Level choices for a followed character: each cap before and after its ascension. */
+export const LEVEL_CHOICES: { level: number; ascension: number }[] = [
+  { level: 1, ascension: 0 }, { level: 20, ascension: 0 }, { level: 20, ascension: 1 }, { level: 40, ascension: 1 },
+  { level: 40, ascension: 2 }, { level: 50, ascension: 2 }, { level: 50, ascension: 3 }, { level: 60, ascension: 3 },
+  { level: 60, ascension: 4 }, { level: 70, ascension: 4 }, { level: 70, ascension: 5 }, { level: 80, ascension: 5 },
+  { level: 80, ascension: 6 }, { level: 90, ascension: 6 },
+]
+
+/** A followed character as the plan sees it; null if the data no longer knows the key. */
+export function trackedCharacter(key: string, t: Tracked): Character | null {
+  const info = CHARACTERS[key]
+  if (!info) return null
+  const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(n) || lo))
+  return {
+    id: key.split('-')[0], key, name: info.name, element: info.element,
+    level: clamp(t.level, 1, 90), ascension: clamp(t.ascension, 0, 6),
+    talents: t.talents.map((n) => clamp(n, 1, 10)) as [number, number, number],
+    iconUrl: iconUrl(info.icon), weapon: null, artifacts: [], manual: true,
+  }
 }
 
 /** One showcase entry as returned by the /api/showcase proxy. */
