@@ -55,7 +55,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git checkout -B data/update
-          git add -A src/data public/thumbs package.json package-lock.json
+          git add -A src/data public/thumbs public/splash package.json package-lock.json
           git commit -m "chore(data): update game data ($(date -u +%F))"
           git push --force origin data/update
           summary=$(grep '^game-data.json' "$RUNNER_TEMP/data.log" || true)

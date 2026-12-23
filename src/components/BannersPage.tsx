@@ -110,6 +110,8 @@ function adviceOf(b: Banner, id: number, owned: Map<string, Owned>, ownedKeys: S
 }
 
 const thumbOf = new Map(ROSTER.map((c) => [c.key, c.thumbUrl]))
+/** 1200 px WebP copies of the splashes (npm run thumbs), ~10x lighter than the PNGs. */
+const splashOf = new Map(ROSTER.map((c) => [c.key, c.thumbUrl.replace('/thumbs/', '/splash/')]))
 
 /** Billboard slides: each featured 5★ character, then each 5★ weapon held by its owner. */
 function slidesOf(banners: Banner[], owned: Map<string, Owned>, ownedKeys: Set<string>, guides: Map<string, Guide | null>, extras: Extras | null, t: Dict): Slide[] {
@@ -128,7 +130,7 @@ function slidesOf(banners: Banner[], owned: Map<string, Owned>, ownedKeys: Set<s
       const owners = weapon ? (extras?.[0][String(id)] ?? []).map((k) => characterSummary(k)?.name[L] ?? k).join(', ') : ''
       out.push({
         id: `${b.kind}-${id}`, artKey, name: weapon ? w!.name[L] : sum.name[L],
-        art: p.splashUrl, blur: thumbOf.get(artKey) ?? p.splashUrl, element: sum.element,
+        art: splashOf.get(artKey) ?? p.splashUrl, blur: thumbOf.get(artKey) ?? p.splashUrl, element: sum.element,
         kicker: weapon ? t.banners.hero.signatureOf(owners) : `${t.banners.character}${p.title ? ` · ${p.title[L]}` : ''}`,
         weaponIcon: w?.iconUrl,
         verdict: a ? { v: verdictOf(a), label: t.banners.verdict[verdictOf(a)], text: adviceText(a, t) } : undefined,

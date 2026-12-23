@@ -61,11 +61,12 @@ export function BannerHero({ slides, t, onOdds }: { slides: Slide[]; t: Dict; on
       onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}
       onFocus={() => setHover(true)} onBlur={() => setHover(false)}>
       <div className="bhero__stage" aria-hidden="true">
-        {slides.map((x, n) => (
+        {/* Only the slide on screen and the next one are mounted: two big images at most. */}
+        {slides.map((x, n) => (n === i || n === (i + 1) % slides.length) && (
           <div key={x.id} className="bhero__layer" data-on={n === i || undefined}>
-            <img className="bhero__blur" src={x.blur} alt="" />
-            <img className="bhero__art" src={x.art} alt="" fetchPriority={n === 0 ? 'high' : 'low'} loading={n === 0 ? 'eager' : 'lazy'} decoding="async" />
-            {x.weaponIcon && <img className="bhero__weapon" src={x.weaponIcon} alt="" />}
+            <BlurBackdrop src={x.blur} />
+            <HeroArt src={x.art} />
+            {x.weaponIcon && <img className="bhero__weapon" src={x.weaponIcon} alt="" decoding="async" />}
           </div>
         ))}
         <div className="bhero__shade" />
@@ -105,5 +106,37 @@ export function BannerHero({ slides, t, onOdds }: { slides: Slide[]; t: Dict; on
         </div>
       )}
     </div>
+  )
+}
+
+/** The splash fades in once decoded, so a half-loaded image never shows. */
+function HeroArt({ src }: { src: string }) {
+  const [ready, setReady] = useState(false)
+  return (
+    <img className="bhero__art" src={src} alt="" decoding="async" data-ready={ready || undefined}
+      ref={(el) => { if (el?.complete && el.naturalWidth) setReady(true) }}
+      onLoad={() => setReady(true)} />
+  )
+}
+
+/**
+ * Far plane: the thumbnail drawn once into a 24x36 canvas, then stretched.
+ * The browser's smooth upscaling reads as a heavy blur at no per-frame cost
+ * (a CSS blur on a full-screen layer halved the frame rate).
+ */
+function BlurBackdrop({ src }: { src: string }) {
+  return (
+    <canvas className="bhero__blur" width={24} height={36} ref={(c) => {
+      if (!c || c.dataset.src === src) return
+      c.dataset.src = src
+      const img = new Image()
+      img.onload = () => {
+        const ctx = c.getContext('2d')
+        if (!ctx) return
+        ctx.filter = 'saturate(1.4) brightness(.55)'
+        ctx.drawImage(img, 0, 0, c.width, c.height)
+      }
+      img.src = src
+    }} />
   )
 }

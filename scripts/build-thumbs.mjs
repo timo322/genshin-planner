@@ -2,12 +2,16 @@
 // the profile card (src/index.css, .tcg__splash: height 124%, top -6%,
 // centred, 2:3 card) and saved small as WebP in public/thumbs/.
 // A splash is ~2 MB; a thumbnail ~25 KB, so the roster can show all of them.
+// Also a 1200 px wide copy in public/splash/ for the banners billboard.
 // Existing files are kept: run again after `npm run data` adds characters.
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 
 const OUT = new URL('../public/thumbs/', import.meta.url)
+// Wide splash for full-screen use (banners billboard): ~180 KB instead of ~2 MB.
+const WIDE = new URL('../public/splash/', import.meta.url)
+const WIDE_W = 1200
 const { characters } = JSON.parse(readFileSync(new URL('../src/data/game-data.json', import.meta.url), 'utf8'))
 const W = 320, H = 480
 
@@ -38,16 +42,19 @@ async function figureTop(img, width, height) {
 }
 
 mkdirSync(OUT, { recursive: true })
+mkdirSync(WIDE, { recursive: true })
 const splashes = [...new Set(Object.values(characters).map((c) => c.splash))]
 let made = 0, failed = 0
 for (const splash of splashes) {
   const file = fileURLToPath(new URL(`${splash}.webp`, OUT))
-  if (existsSync(file)) continue
+  const wide = fileURLToPath(new URL(`${splash}.webp`, WIDE))
+  if (existsSync(file) && existsSync(wide)) continue
   const res = await fetch(`https://gi.yatta.moe/assets/UI/${splash}.png`)
   if (!res.ok) { console.warn(`skip ${splash}: HTTP ${res.status}`); failed++; continue }
   const img = sharp(Buffer.from(await res.arrayBuffer()))
   const { width, height } = await img.metadata()
-  await img.clone().extract(cardBox(width, height, await figureTop(img, width, height))).resize(W, H).webp({ quality: 78, effort: 6 }).toFile(file)
+  if (!existsSync(file)) await img.clone().extract(cardBox(width, height, await figureTop(img, width, height))).resize(W, H).webp({ quality: 78, effort: 6 }).toFile(file)
+  if (!existsSync(wide)) await img.clone().resize(WIDE_W).webp({ quality: 70, effort: 6, smartSubsample: true }).toFile(wide)
   made++
   process.stdout.write(`\r${made} made`)
 }

@@ -1,7 +1,10 @@
 import { useEffect } from 'react'
 import type { Dict } from '../i18n'
-import { characterSummary, profileOf, type Tracked } from '../lib/gameData'
+import { characterSummary, profileOf, ROSTER, type Tracked } from '../lib/gameData'
 import { neighbours, rememberVisit } from '../lib/explore'
+
+// The ambient backdrop is blurred to mush: the 25 KB thumbnail is plenty.
+const ROSTER_THUMB = new Map(ROSTER.map((r) => [r.key, r.thumbUrl]))
 import { CALC_PATH, goBack, navigate, onLinkClick, profilePath, ROSTER_PATH } from '../lib/route'
 import type { Plan } from '../plan'
 import { GuideSections } from './GuideSections'
@@ -76,7 +79,7 @@ export function ProfilePage({ charKey, plan, t, tracked, hasUid, onTrack }: Prop
   return (
     <article className={`profile el-${c.element}`}>
       {/* Ambient backdrop: the splash art, blurred far behind everything. */}
-      <div className="profile__ambient" aria-hidden="true" style={{ backgroundImage: `url(${profile.splashUrl})` }} />
+      <div className="profile__ambient" aria-hidden="true" style={{ backgroundImage: `url(${ROSTER_THUMB.get(c.key) ?? profile.splashUrl})` }} />
       <div className="profile__topbar">
         <BackLink t={t} />
         {around && (
