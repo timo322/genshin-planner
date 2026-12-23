@@ -167,6 +167,64 @@ app.get('/api/showcase/:uid', async (c) => {
   return res
 })
 
+
+/** One wish banner of the current phase, ids as in game-data.json. */
+export type Banner = {
+  kind: 'character' | 'weapon'
+  version: string
+  /** Unix seconds. */
+  start: number
+  end: number
+  five: number[]
+  four: number[]
+}
+type EnneadBanner = {
+  name?: string; version?: string; start_time?: number; end_time?: number
+  characters?: { id: number; rarity: number | string }[]
+  weapons?: { id: number; rarity: number | string }[]
+}
+
+// Current wish banners, from the community mirror of HoYoverse's in-game
+// calendar (api.ennead.cc). Only the running phase is published there:
+// upcoming banners are unknown until HoYoverse announces them.
+app.get('/api/banners', async (c) => {
+  const cache = caches.default
+  const cacheKey = new Request(new URL('/api/banners', c.req.url).toString())
+  const hit = await cache.match(cacheKey)
+  if (hit) return hit
+  let upstream: Response
+  try {
+    upstream = await fetch('https://api.ennead.cc/mihoyo/genshin/calendar', {
+      headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+    })
+  } catch {
+    return c.json({ error: 'upstream' }, 502)
+  }
+  if (!upstream.ok) return c.json({ error: 'upstream' }, 502)
+  const raw = (await upstream.json()) as { banners?: EnneadBanner[] }
+  const now = Date.now() / 1000
+  const banners: Banner[] = (raw.banners ?? [])
+    .filter((b) => typeof b.start_time === 'number' && typeof b.end_time === 'number' && b.end_time > now)
+    .map((b) => {
+      const items = [...(b.characters ?? []), ...(b.weapons ?? [])]
+      const ids = (r: number) => items.filter((x) => Number(x.rarity) === r && Number.isInteger(x.id)).map((x) => x.id)
+      return {
+        kind: (b.weapons?.length ?? 0) > 0 && !(b.characters?.length) ? 'weapon' : 'character',
+        version: b.version ?? '',
+        start: b.start_time!,
+        end: b.end_time!,
+        five: ids(5),
+        four: ids(4),
+      } satisfies Banner
+    })
+    .filter((b) => b.five.length > 0)
+  const res = new Response(JSON.stringify({ banners }), {
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' },
+  })
+  c.executionCtx.waitUntil(cache.put(cacheKey, res.clone()))
+  return res
+})
+
 app.all('/api/*', (c) => c.json({ error: 'not_found' }, 404))
 
 export default app

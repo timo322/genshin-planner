@@ -207,3 +207,24 @@ test('the week page plans 7 days of domain runs', async ({ page }) => {
   await expect(page.locator('.wday').first()).toContainText('Aujourd’hui')
   await expect(page.locator('.wrun').first()).toBeVisible()
 })
+
+test('the banners page gives advice per featured 5★ and wish odds', async ({ page }) => {
+  // The live calendar is external: serve a fixed phase instead.
+  await page.route('**/api/banners', (route) => route.fulfill({
+    json: { banners: [
+      { kind: 'character', version: '7.3', start: Date.now() / 1000 - 86400, end: Date.now() / 1000 + 10 * 86400, five: [10000073], four: [10000032] },
+      { kind: 'weapon', version: '7.3', start: Date.now() / 1000 - 86400, end: Date.now() / 1000 + 10 * 86400, five: [14511], four: [] },
+    ] },
+  }))
+  await openSample(page)
+  await page.getByRole('link', { name: 'Bannières' }).click()
+  await expect(page).toHaveURL(/\/bannieres$/)
+  const cards = page.locator('.banner')
+  await expect(cards).toHaveCount(2)
+  // Sample Nahida is C0 with a guide: advice talks about her C1.
+  await expect(cards.first().locator('.feat__advice')).toContainText('C1')
+  // A Thousand Floating Dreams is Nahida's signature, and the sample owns her.
+  await expect(cards.nth(1).locator('.feat__advice')).toContainText('Nahida')
+  await page.locator('.pity input').nth(1).fill('16000')
+  await expect(page.locator('.pity__result')).toContainText('Avec 100 vœux')
+})

@@ -1,0 +1,192 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { Dict } from '../i18n'
+import { characterAdvice, verdictOf, weaponAdvice, type Advice, type Owned } from '../lib/bannerAdvice'
+import { chanceWithin, PRIMOS_PER_WISH, wishesFor, type BannerKind } from '../lib/gacha'
+import { characterSummary, weaponSummary, type Character } from '../lib/gameData'
+import { loadGuide, type Guide } from '../lib/guide'
+import { onLinkClick, profilePath } from '../lib/route'
+import { useStored } from '../lib/storage'
+
+export type Banner = { kind: BannerKind; version: string; start: number; end: number; five: number[]; four: number[] }
+type History = Record<string, { runs: number; last: string }>
+
+const loadExtras = () => Promise.all([
+  import('../data/signatures.json').then((m) => m.default as Record<string, string[]>),
+  import('../data/banner-history.json').then((m) => m.default as History),
+])
+
+type Props = { characters: Character[]; hasAccount: boolean; t: Dict }
+
+export function BannersPage({ characters, hasAccount, t }: Props) {
+  const [banners, setBanners] = useState<Banner[] | 'error' | null>(null)
+  const [extras, setExtras] = useState<Awaited<ReturnType<typeof loadExtras>> | null>(null)
+  const [guides, setGuides] = useState<Map<string, Guide | null>>(new Map())
+
+  useEffect(() => {
+    let live = true
+    fetch('/api/banners')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((j: { banners: Banner[] }) => { if (live) setBanners(j.banners) })
+      .catch(() => { if (live) setBanners('error') })
+    loadExtras().then((x) => { if (live) setExtras(x) })
+    return () => { live = false }
+  }, [])
+
+  const owned = useMemo(() => new Map<string, Owned>(characters.map((c) => [c.key, { key: c.key, cons: c.combat ? c.combat.cons : null }])), [characters])
+  const ownedKeys = useMemo(() => new Set(owned.keys()), [owned])
+
+  // Guides of featured characters and of the owners of featured weapons.
+  useEffect(() => {
+    if (!Array.isArray(banners) || !extras) return
+    const keys = new Set<string>()
+    for (const b of banners) for (const id of b.five) {
+      if (b.kind === 'character') keys.add(String(id))
+      else for (const k of extras[0][String(id)] ?? []) keys.add(k)
+    }
+    let live = true
+    Promise.all([...keys].map(async (k) => [k, await loadGuide(k)] as const)).then((pairs) => { if (live) setGuides(new Map(pairs)) })
+    return () => { live = false }
+  }, [banners, extras])
+
+  return (
+    <section className="banners" aria-labelledby="banners-title">
+      <div className="week__head">
+        <h1 id="banners-title" className="roster__title">{t.banners.title}</h1>
+        <p className="profile__lead">{hasAccount ? t.banners.lead : t.banners.leadNoAccount}</p>
+      </div>
+      {banners === null && <p className="guide__loading" aria-busy="true">{t.loading}</p>}
+      {banners === 'error' && <p className="profile__note">{t.banners.failed}</p>}
+      {Array.isArray(banners) && banners.length === 0 && <p className="profile__note">{t.banners.none}</p>}
+      {Array.isArray(banners) && banners.length > 0 && (
+        <ul className="banners__list">
+          {banners.map((b, i) => (
+            <BannerCard key={i} b={b} owned={owned} ownedKeys={ownedKeys} guides={guides} extras={extras} t={t} />
+          ))}
+        </ul>
+      )}
+      <p className="profile__note">{t.banners.upcoming}</p>
+      <PityCalc t={t} />
+    </section>
+  )
+}
+
+function BannerCard({ b, owned, ownedKeys, guides, extras, t }: {
+  b: Banner; owned: Map<string, Owned>; ownedKeys: Set<string>; guides: Map<string, Guide | null>
+  extras: Awaited<ReturnType<typeof loadExtras>> | null; t: Dict
+}) {
+  const L = t.lang
+  const days = Math.max(0, Math.ceil((b.end * 1000 - Date.now()) / 86400000))
+  return (
+    <li className="banner" data-kind={b.kind}>
+      <header className="banner__head">
+        <h2>{b.kind === 'character' ? t.banners.character : t.banners.weapon}</h2>
+        <small>{t.banners.ends(days, new Date(b.end * 1000).toLocaleDateString(L === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long' }))}{b.version && ` · ${b.version}`}</small>
+      </header>
+      <ul className="banner__five">
+        {b.five.map((id) => {
+          const key = String(id)
+          const isChar = b.kind === 'character'
+          const sum = isChar ? characterSummary(key) : weaponSummary(id)
+          if (!sum) return null
+          const advice: Advice | null = isChar
+            ? guides.has(key) ? characterAdvice(key, owned.get(key), guides.get(key) ?? null, ownedKeys) : null
+            : extras ? weaponAdvice(id, extras[0], ownedKeys, guides) : null
+          const history = isChar ? extras?.[1][key] : undefined
+          return (
+            <li key={id} className="feat">
+              <img src={sum.iconUrl} alt="" width="72" height="72" loading="lazy" />
+              <div className="feat__body">
+                <h3>{isChar ? <a href={profilePath(key)} onClick={onLinkClick}>{sum.name[L]}</a> : sum.name[L]}</h3>
+                {advice
+                  ? <p className="feat__advice"><span className="verdict" data-v={verdictOf(advice)}>{t.banners.verdict[verdictOf(advice)]}</span> {adviceText(advice, t)}</p>
+                  : <p className="feat__advice" aria-busy="true">{t.loading}</p>}
+                {history && (
+                  // paimon.moe may already list the running banner: then it is the latest, not a previous one.
+                  <p className="feat__history">{new Date(history.last).getTime() >= b.start * 1000
+                    ? t.banners.historyNow(history.runs)
+                    : t.banners.history(history.runs, new Date(history.last).toLocaleDateString(L === 'fr' ? 'fr-FR' : 'en-GB', { month: 'long', year: 'numeric' }))}</p>
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      {b.four.length > 0 && (
+        <p className="banner__four">
+          <span>{t.banners.four}</span>
+          {b.four.map((id) => {
+            const sum = b.kind === 'character' ? characterSummary(String(id)) : weaponSummary(id)
+            if (!sum) return null
+            const mine = b.kind === 'character' && ownedKeys.has(String(id))
+            return <img key={id} src={sum.iconUrl} alt={sum.name[L]} title={sum.name[L]} width="36" height="36" loading="lazy" data-owned={mine || undefined} />
+          })}
+        </p>
+      )}
+    </li>
+  )
+}
+
+function adviceText(a: Advice, t: Dict): string {
+  const name = (k: string) => characterSummary(k)?.name[t.lang] ?? k
+  switch (a.kind) {
+    case 'new': return a.teammates.length ? t.banners.newWith(a.teammates.map(name).join(', ')) : t.banners.newAlone
+    case 'cons': return t.banners.cons(a.next, t.banners.impact[a.impact])
+    case 'consUnknown': return t.banners.consUnknown
+    case 'maxed': return t.banners.maxed
+    case 'weaponOwned': return t.banners.weaponOwned(a.owners.map(name).join(', '), a.gain)
+    case 'weaponNoOwner': return t.banners.weaponNoOwner(a.owners.map(name).join(', '))
+    case 'weaponNone': return t.banners.weaponNone
+  }
+}
+
+type PityInput = { kind: BannerKind; pity: number; guaranteed: boolean; primos: number; fates: number; copies: number }
+const PITY0: PityInput = { kind: 'character', pity: 0, guaranteed: false, primos: 0, fates: 0, copies: 1 }
+
+function PityCalc({ t }: { t: Dict }) {
+  const [p, setP] = useStored<PityInput>('gp.pity', PITY0)
+  const set = (patch: Partial<PityInput>) => setP({ ...p, ...patch })
+  const hard = p.kind === 'character' ? 90 : 80
+  const wishes = Math.max(0, Math.floor(p.fates) + Math.floor(p.primos / PRIMOS_PER_WISH))
+  const state = { pity: Math.min(hard - 1, Math.max(0, p.pity)), guaranteed: p.guaranteed }
+  const chance = chanceWithin(p.kind, state, wishes, p.copies)
+  const for50 = wishesFor(p.kind, state, 0.5, p.copies)
+  const for90 = wishesFor(p.kind, state, 0.9, p.copies)
+  const pct = (x: number) => `${(x * 100).toLocaleString(t.lang === 'fr' ? 'fr-FR' : 'en-GB', { maximumFractionDigits: 1 })} %`
+  const num = (v: string, max: number) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)))
+  return (
+    <section className="guide__section pity" aria-labelledby="pity-title">
+      <h2 id="pity-title" className="guide__title">{t.banners.pityTitle}</h2>
+      <p className="guide__note">{t.banners.pityHint}</p>
+      <div className="dmg__fields pity__fields">
+        <label>{t.banners.kind}
+          <select value={p.kind} onChange={(e) => set({ kind: e.target.value as BannerKind })}>
+            <option value="character">{t.banners.character}</option>
+            <option value="weapon">{t.banners.weapon}</option>
+          </select>
+        </label>
+        <label>{t.banners.pity}
+          <input type="number" inputMode="numeric" min={0} max={hard - 1} value={p.pity} onChange={(e) => set({ pity: num(e.target.value, hard - 1) })} />
+        </label>
+        <label>{p.kind === 'character' ? t.banners.copies : t.banners.copiesWeapon}
+          <select value={p.copies} onChange={(e) => set({ copies: Number(e.target.value) })}>
+            {(p.kind === 'character' ? [1, 2, 3, 4, 5, 6, 7] : [1, 2, 3, 4, 5]).map((n) => <option key={n} value={n}>{p.kind === 'character' ? t.banners.copyLabel(n) : t.banners.refineLabel(n)}</option>)}
+          </select>
+        </label>
+        <label>{t.banners.primos}
+          <input type="number" inputMode="numeric" min={0} value={p.primos} onChange={(e) => set({ primos: num(e.target.value, 1e7) })} />
+        </label>
+        <label>{t.banners.fates}
+          <input type="number" inputMode="numeric" min={0} value={p.fates} onChange={(e) => set({ fates: num(e.target.value, 1e5) })} />
+        </label>
+        <label className="dmg__check">
+          <input type="checkbox" checked={p.guaranteed} onChange={(e) => set({ guaranteed: e.target.checked })} />
+          {p.kind === 'character' ? t.banners.guaranteed : t.banners.fatePoint}
+        </label>
+      </div>
+      <p className="dmg__result pity__result" role="status" data-high={chance >= 0.9 || undefined}>
+        {t.banners.chance(wishes, pct(chance))}
+      </p>
+      <p className="guide__note">{t.banners.needFor(for50, for90, for50 * PRIMOS_PER_WISH, for90 * PRIMOS_PER_WISH)}</p>
+    </section>
+  )
+}

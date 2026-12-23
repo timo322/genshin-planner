@@ -450,3 +450,38 @@ for (const name of g.artifacts('names', { matchCategories: true })) {
 }
 await writeFile(OUT_ARTIFACTS, JSON.stringify(artifactSets) + '\n')
 console.log(`artifacts: ${Object.keys(artifactSets).length} sets.`)
+
+// Banner history: how many times each 5★ character was featured and when
+// their last banner ended, from paimon.moe's banner list (community data).
+// The file is JavaScript: it is read as text, never run.
+const PAIMON_BANNERS = 'https://raw.githubusercontent.com/MadeBaruna/paimon-moe/main/src/data/banners.js'
+const bannersJs = await fetch(PAIMON_BANNERS).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`banners ${r.status}`))))
+const charSection = bannersJs.slice(bannersJs.indexOf('characters: ['), bannersJs.indexOf('weapons: ['))
+const slug = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
+const bySlug = new Map()
+for (const [key, c] of Object.entries(characters)) {
+  if (key.includes('-') || c.rarity !== 5) continue
+  bySlug.set(slug(c.name.en), key)
+  const last = c.name.en.split(' ').pop()
+  if (!bySlug.has(slug(last))) bySlug.set(slug(last), key)
+}
+const history = {}
+// Each banner object: an `end: 'YYYY-MM-DD hh:mm:ss'` then `featured: ['a', 'b']`.
+for (const m of charSection.matchAll(/end:\s*'(\d{4}-\d{2}-\d{2})[^']*'[\s\S]*?featured:\s*\[([^\]]*)\]/g)) {
+  const end = m[1]
+  for (const f of m[2].matchAll(/'([a-z0-9_]+)'/g)) {
+    const key = bySlug.get(f[1]) ?? bySlug.get(f[1].split('_').pop())
+    if (!key) continue
+    const h = (history[key] ??= { runs: 0, last: '', ends: new Set() })
+    // Split banners of one phase share an end date: count the phase once.
+    if (h.ends.has(end)) continue
+    h.ends.add(end)
+    h.runs++
+    if (end > h.last) h.last = end
+  }
+}
+if (Object.keys(history).length < 40) fail(`banner history: only ${Object.keys(history).length} characters matched`)
+for (const h of Object.values(history)) delete h.ends
+await writeFile(new URL('../src/data/banner-history.json', import.meta.url), JSON.stringify(history) + '\n')
+console.log(`banner history: ${Object.keys(history).length} characters.`)
+

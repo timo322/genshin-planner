@@ -16,6 +16,7 @@ import { ProfilePage } from './components/ProfilePage'
 import { Roster } from './components/Roster'
 import { BANNERS_PATH, onLinkClick, ROSTER_PATH, useRoute, WEEK_PATH } from './lib/route'
 import { WeekPage } from './components/WeekPage'
+import { BannersPage } from './components/BannersPage'
 import { effectiveTarget, planFor, sortPlans, type TargetLevels } from './plan'
 
 const defaultLang: Lang = navigator.language.startsWith('fr') ? 'fr' : 'en'
@@ -180,7 +181,9 @@ export default function App() {
       </header>
 
       <main className="main">
-        {route.name === 'week' && server ? (
+        {route.name === 'banners' ? (
+          <BannersPage characters={characters} hasAccount={!!server} t={t} />
+        ) : route.name === 'week' && server ? (
           plans.length > 0
             ? <WeekPage plans={plans} weekday={weekday} dayName={dayName} t={t} />
             : <p className="profile__loading" aria-busy={showcase.status === 'loading'}>{showcase.status === 'loading' ? t.loading : t.week.nothing}</p>

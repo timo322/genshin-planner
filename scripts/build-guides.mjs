@@ -155,6 +155,7 @@ function build(name, g) {
 await rm(OUT, { recursive: true, force: true })
 await mkdir(OUT, { recursive: true })
 let n = 0
+const signatures = {}
 const seen = new Map()
 for (const f of (await readdir(new URL('./guides/', import.meta.url))).filter((f) => f.endsWith('.mjs')).sort()) {
   const { default: batch } = await import(new URL(`./guides/${f}`, import.meta.url))
@@ -173,10 +174,13 @@ for (const f of (await readdir(new URL('./guides/', import.meta.url))).filter((f
         combo: { ...guide.combo, steps: guide.combo.steps.map((st) => (st.to ? { ...st, to: own(st.to) } : st)) },
       }
       await writeFile(new URL(`${key}.json`, OUT), JSON.stringify(mine) + '\n')
+      for (const w of guide.weapons) if (w.signature) (signatures[w.id] ??= []).push(key)
       n++
     }
   }
 }
+// Weapon id -> characters it is the signature of (banner advice).
+await writeFile(new URL('../src/data/signatures.json', import.meta.url), JSON.stringify(signatures) + '\n')
 const unknown = [...Object.keys(artifactBuilds), ...Object.keys(artifactStats)].filter((k) => !seen.has(k))
 if (unknown.length) fail(`artifact-builds.mjs: no guide for ${unknown.join(', ')}`)
 console.log(`guides: ${n} files, artifact sets for ${Object.keys(artifactBuilds).length}, main stats for ${Object.keys(artifactStats).length} characters.`)
