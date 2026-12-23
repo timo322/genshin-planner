@@ -2,9 +2,8 @@ import { useDeferredValue, useEffect, useState } from 'react'
 import type { Dict } from '../i18n'
 import type { Element } from '../lib/game'
 import { ROSTER, type WeaponType } from '../lib/gameData'
-import { onLinkClick, profilePath } from '../lib/route'
 import { useStored } from '../lib/storage'
-import { RosterMarquee } from './RosterMarquee'
+import { RosterMarquee, SelectCard } from './RosterMarquee'
 
 const ELEMENTS: Element[] = ['pyro', 'hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo']
 const WEAPONS: WeaponType[] = ['sword', 'claymore', 'polearm', 'bow', 'catalyst']
@@ -62,20 +61,12 @@ export function Roster({ owned, t }: { owned: Set<string>; t: Dict }) {
         <RosterMarquee list={list} owned={owned} t={t} />
       ) : (
         <ul className="roster__grid">
-          {list.map((c) => {
-            const name = c.name[t.lang]
-            return (
-              <li key={c.key}>
-                <a className={`rtile el-${c.element} r${c.rarity}`} href={profilePath(c.key)} onClick={onLinkClick}>
-                  <img src={c.iconUrl} alt="" width={96} height={96} loading="lazy" decoding="async" />
-                  <b>{name}</b>
-                  <small>{t.element[c.element]} · {t.weaponTypes[c.weapon]}</small>
-                  <small className="rtile__ver">{t.roster.version(c.version)}</small>
-                  {owned.has(c.key) && <span className="rtile__own">{t.roster.owned}</span>}
-                </a>
-              </li>
-            )
-          })}
+          {list.map((c) => (
+            <li key={c.key}>
+              <SelectCard c={c} owned={owned.has(c.key)} t={t}
+                detail={`${t.weaponTypes[c.weapon]} · ${t.roster.version(c.version).replace(/^\D+/, 'v')}`} />
+            </li>
+          ))}
         </ul>
       )}
     </section>

@@ -61,8 +61,14 @@ export function ProfilePage({ charKey, plan, t, tracked, hasUid, onTrack }: Prop
     <article className={`profile el-${c.element}`}>
       <BackLink t={t} />
       <div className="profile__grid">
-        <ProfileCard name={name} title={title} element={c.element} rarity={profile.rarity}
-          splashUrl={profile.splashUrl} iconUrl={c.iconUrl} t={t} />
+        <div className="profile__aside">
+          <ProfileCard name={name} title={title} element={c.element} rarity={profile.rarity}
+            splashUrl={profile.splashUrl} iconUrl={c.iconUrl} t={t} />
+          <p className="profile__calc">
+            <a className="btn-link" href={`${CALC_PATH}?perso=${encodeURIComponent(charKey)}`} onClick={onLinkClick}>{t.calc.fromProfile}</a>
+          </p>
+        </div>
+        <div className="profile__body">
         <div className="profile__info">
           <p className={`profile__kicker profile__kicker--r${profile.rarity}`}>
             <span aria-hidden="true">{'★'.repeat(profile.rarity)}</span>
@@ -113,11 +119,9 @@ export function ProfilePage({ charKey, plan, t, tracked, hasUid, onTrack }: Prop
           {plan.character.manual && <TrackForm name={name} tracked={tracked} hasUid={hasUid} onTrack={onTrack} t={t} />}
           </>) : <TrackForm name={name} tracked={tracked} hasUid={hasUid} onTrack={onTrack} t={t} />}
         </div>
+        <GuideSections charKey={c.key} element={c.element} worn={c.artifacts} t={t} />
+        </div>
       </div>
-      <p className="profile__calc">
-        <a className="btn-link" href={`${CALC_PATH}?perso=${encodeURIComponent(charKey)}`} onClick={onLinkClick}>{t.calc.fromProfile}</a>
-      </p>
-      <GuideSections charKey={c.key} element={c.element} worn={c.artifacts} t={t} />
     </article>
   )
 }

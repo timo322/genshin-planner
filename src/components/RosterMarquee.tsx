@@ -76,12 +76,12 @@ export function RosterMarquee({ list, owned, t }: { list: RosterEntry[]; owned: 
   )
 }
 
-/** One slanted select-screen card. `hidden`: a loop copy, out of the tab order. */
-function SelectCard({ c, owned, t, hidden = false }: { c: RosterEntry; owned: boolean; t: Dict; hidden?: boolean }) {
+/** One slanted select-screen card. `hidden`: a loop copy, out of the tab order. `detail`: a line under the name. */
+export function SelectCard({ c, owned, t, hidden = false, detail }: { c: RosterEntry; owned: boolean; t: Dict; hidden?: boolean; detail?: string }) {
   return (
     <a className={`fcard fcard--r${c.rarity} el-${c.element}`} href={profilePath(c.key)} onClick={onLinkClick}
       tabIndex={hidden ? -1 : undefined} draggable={false}>
-      <span className="fcard__frame">
+      <span className="fcard__frame" data-vt-source>
         <span className="fcard__face">
           <img className="fcard__art" src={c.thumbUrl} alt="" width={320} height={480}
             loading="lazy" decoding="async" draggable={false}
@@ -91,6 +91,7 @@ function SelectCard({ c, owned, t, hidden = false }: { c: RosterEntry; owned: bo
           <span className="fcard__plate">
             <b>{c.name[t.lang]}</b>
             <small aria-label={t.profile.stars(c.rarity)}>{'★'.repeat(c.rarity)}</small>
+            {detail && <em className="fcard__detail">{detail}</em>}
           </span>
         </span>
       </span>

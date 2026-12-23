@@ -34,18 +34,25 @@ export function GuideSections({ charKey, element, worn, t }: { charKey: string; 
   if (!data || data.key !== charKey) return <p className="guide__loading" aria-busy="true">{t.guide.loading}</p>
   const { profile, guide, effects, sets } = data.value
   const L = t.lang
+  const nav: [string, string][] = [
+    ...(guide ? [['g-dps', t.guide.dps], ['g-combo', t.guide.combo], ['g-teams', t.guide.teams]] as [string, string][] : []),
+    ...(profile ? [['g-cons', t.guide.constellations]] as [string, string][] : []),
+    ...(guide && guide.weapons.length > 0 ? [['g-weapons', t.guide.weapons]] as [string, string][] : []),
+    ...((guide?.artifacts?.length || worn.length) ? [['g-arts', t.arts.title]] as [string, string][] : []),
+  ]
   return (
     <div className="guide">
+      <SectionNav items={nav} label={t.guide.nav} />
       {guide ? (
         <>
-          <Section title={t.guide.dps} lead={guide.role[L]}>
+          <Section id="g-dps" title={t.guide.dps} lead={guide.role[L]}>
             <ul className="guide__points">{guide.dps.map((d, i) => <li key={i}>{d[L]}</li>)}</ul>
           </Section>
-          <Section title={t.guide.combo}>
+          <Section id="g-combo" title={t.guide.combo}>
             <Combo steps={guide.combo.steps} talents={profile?.talents} t={t} />
             <p className="guide__note">{guide.combo.note[L]}</p>
           </Section>
-          <Section title={t.guide.teams}>
+          <Section id="g-teams" title={t.guide.teams}>
             <ul className="teams">{guide.teams.map((team, i) => (
               <li key={i} className="team">
                 <h4>{team.name[L]}</h4>
@@ -60,7 +67,7 @@ export function GuideSections({ charKey, element, worn, t }: { charKey: string; 
       {profile && <Constellations charKey={charKey} profile={profile} guide={guide} t={t} />}
 
       {guide && guide.weapons.length > 0 && (
-        <Section title={t.guide.weapons}>
+        <Section id="g-weapons" title={t.guide.weapons}>
           <ul className="gweapons">{guide.weapons.map((w) => {
             const info = weaponSummary(w.id)
             const fx = effects[w.id]
@@ -97,9 +104,9 @@ export function GuideSections({ charKey, element, worn, t }: { charKey: string; 
   )
 }
 
-function Section({ title, lead, children }: { title: string; lead?: string; children: React.ReactNode }) {
+function Section({ id, title, lead, children }: { id: string; title: string; lead?: string; children: React.ReactNode }) {
   return (
-    <section className="guide__section">
+    <section className="guide__section" id={id}>
       <h2>{title}</h2>
       {lead && <p className="guide__lead">{lead}</p>}
       {children}
@@ -177,7 +184,7 @@ function Constellations({ charKey, profile, guide, t }: { charKey: string; profi
     document.getElementById(`con-${i + 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }
   return (
-    <Section title={t.guide.constellations}>
+    <Section id="g-cons" title={t.guide.constellations}>
       <ConstellationSky seed={charKey} stars={stars} active={hot ?? active} onPick={pick} onHover={setHot} />
       <ol className="cons">{profile.constellations.map((c, i) => {
         const g = guide?.constellations.find((x) => x.c === i + 1)
@@ -205,5 +212,35 @@ function Constellations({ charKey, profile, guide, t }: { charKey: string; profi
         )
       })}</ol>
     </Section>
+  )
+}
+
+/** Sticky jump list, like a game menu's tabs: highlights the section in view. */
+function SectionNav({ items, label }: { items: [string, string][]; label: string }) {
+  const [active, setActive] = useState(items[0]?.[0])
+  const ids = items.map(([id]) => id).join(' ')
+  useEffect(() => {
+    const els = ids.split(' ').map((id) => document.getElementById(id)).filter((x): x is HTMLElement => !!x)
+    const seen = new Map<string, boolean>()
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) seen.set(e.target.id, e.isIntersecting)
+      const first = els.find((el) => seen.get(el.id))
+      if (first) setActive(first.id)
+    }, { rootMargin: '-30% 0px -55% 0px' })
+    els.forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [ids])
+  if (items.length < 2) return null
+  return (
+    <nav className="gnav" aria-label={label}>
+      <ul>{items.map(([id, text]) => (
+        <li key={id}>
+          <a href={`#${id}`} aria-current={active === id ? 'true' : undefined}
+            onClick={(e) => { e.preventDefault(); setActive(id); document.getElementById(id)?.scrollIntoView({ block: 'start' }) }}>
+            {text}
+          </a>
+        </li>
+      ))}</ul>
+    </nav>
   )
 }

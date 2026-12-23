@@ -1,6 +1,11 @@
 import { useId, useState } from 'react'
 import type { Dict } from '../i18n'
 import { serverFromUid } from '../lib/game'
+import { ROSTER } from '../lib/gameData'
+
+// The five newest 5★, fanned beside the form on wide screens.
+const FAN = [...ROSTER].filter((c) => c.rarity === 5)
+  .sort((a, b) => Number(b.version) - Number(a.version)).slice(0, 5)
 
 type Props = { t: Dict; onUid: (uid: string) => void; onSample: () => void }
 
@@ -9,6 +14,14 @@ export function Onboarding({ t, onUid, onSample }: Props) {
   const id = useId()
   return (
     <section className="onboard">
+      <div className="onboard__fan" aria-hidden="true">
+        {FAN.map((c, i) => (
+          <span key={c.key} className={`onboard__card el-${c.element}`}
+            style={{ '--i': i - 2, '--d': Math.abs(i - 2), zIndex: 3 - Math.abs(i - 2) } as React.CSSProperties}>
+            <img src={c.thumbUrl} alt="" width={320} height={480} decoding="async" fetchPriority={i === 2 ? 'high' : 'low'} />
+          </span>
+        ))}
+      </div>
       <h1>{t.onboardTitle}</h1>
       <p>{t.onboardBody}</p>
       <form

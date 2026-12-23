@@ -64,7 +64,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .el-cryo { --el: #a8e0ee; }
 .el-geo { --el: #f0c35a; }
 
-.app { min-height: 100dvh; display: flex; flex-direction: column; }
+.app { min-height: 100dvh; display: flex; flex-direction: column; overflow-x: clip; } /* the 3D card glow may bleed, never scroll sideways */
 
 /* ---------- Header ---------- */
 .top {
@@ -477,6 +477,31 @@ button.pill:active { transform: scale(.97); }
 
 /* ---------- Onboarding ---------- */
 .onboard { max-width: 560px; margin: clamp(24px, 10vh, 96px) auto 0; display: grid; gap: 16px; animation: card-in var(--t-slow) var(--ease-out) both; }
+/* Fan of the newest 5★ cards, only where there is room beside the form. */
+.onboard__fan { display: none; }
+@media (min-width: 1000px) {
+  .onboard { max-width: 1240px; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); column-gap: clamp(32px, 6vw, 96px); align-content: start; }
+  .onboard > :not(.onboard__fan) { grid-column: 1; }
+  .onboard__fan {
+    display: block; position: relative; grid-column: 2; grid-row: 1 / span 6; align-self: center;
+    height: clamp(340px, 52vh, 520px); perspective: 1200px;
+  }
+  .onboard__card {
+    --w: clamp(140px, 13vw, 210px);
+    position: absolute; left: 50%; bottom: 0; width: var(--w); aspect-ratio: 2 / 3; margin-left: calc(var(--w) / -2);
+    border-radius: 14px; overflow: hidden; transform-origin: 50% 120%;
+    rotate: calc(var(--i) * 8deg); translate: calc(var(--i) * 46%) calc(var(--d) * 22px); scale: calc(1 - var(--d) * .07);
+    background: linear-gradient(160deg, #8a5a2b, #c99a4e);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / .5), 0 0 0 3px #f3cf7a, 0 24px 48px -12px rgb(0 0 0 / .7);
+    animation: fan-in 900ms var(--ease-snap) calc(150ms + var(--d) * 90ms) both;
+    transition: translate var(--t-mid) var(--ease-out), scale var(--t-mid) var(--ease-out), z-index 0s;
+  }
+  .onboard__card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 55%, color-mix(in oklab, var(--el) 35%, transparent)); }
+  .onboard__card img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
+  .onboard__card:hover { scale: calc(1.04 - var(--d) * .05); translate: calc(var(--i) * 46%) calc(var(--d) * 22px - 18px); z-index: 5 !important; }
+}
+@keyframes fan-in { from { opacity: 0; rotate: 0deg; translate: 0 40px; } }
+@media (prefers-reduced-motion: reduce) { .onboard__card { animation: none; } }
 .onboard h1 { font-size: clamp(2rem, 6vw, 2.8rem); font-weight: 900; line-height: 1.08; letter-spacing: -.02em; }
 .onboard > p { color: var(--ink-2); font-size: 1.1rem; text-wrap: pretty; }
 .onboard form { display: grid; gap: 8px; margin-top: 8px; }
@@ -569,7 +594,14 @@ button.pill:active { transform: scale(.97); }
 }
 .profile__back:hover { background: var(--surface); color: var(--ink); }
 .profile--missing p, .profile__loading { color: var(--ink-2); }
-.profile__grid { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 620px); gap: clamp(24px, 5vw, 64px); align-items: start; }
+/* Wide screens: the card stays on the left like a game's character screen,
+   the info and the guide scroll on the right and use the full width. */
+.profile__grid { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: start; }
+.profile__aside { display: grid; gap: 14px; }
+.profile__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; container: body / inline-size; }
+@media (min-width: 1000px) and (min-height: 720px) {
+  .profile__aside { position: sticky; top: 24px; }
+}
 .profile__info { display: flex; flex-direction: column; gap: 14px; padding-top: 12px; animation: profile-in var(--t-slow) var(--ease-out) 120ms both; }
 .profile__kicker { font-weight: 800; color: var(--ink-2); letter-spacing: .02em; }
 .profile__kicker--r5 span[aria-hidden] { color: #f3cf7a; }
@@ -684,8 +716,9 @@ body { overflow-x: clip; }
 .card3d[data-3d='on'] .tcg { opacity: 0; transition: opacity 450ms var(--ease-out); animation: none; box-shadow: none; }
 @keyframes tcg-sweep { 0% { background-position: 150% 0; } 60%, 100% { background-position: -50% 0; } }
 
-@media (max-width: 760px) {
-  .profile__grid { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+@media (max-width: 999px) {
+  .profile__grid { grid-template-columns: minmax(0, 1fr); }
+  .profile__aside { justify-items: center; }
   .card3d { max-width: 340px; }
   .profile__info { padding-top: 0; width: 100%; }
 }
@@ -695,11 +728,47 @@ body { overflow-x: clip; }
 }
 
 /* ---------- Guide (profile part 2) ---------- */
-.guide { display: flex; flex-direction: column; gap: 40px; margin-top: 24px; max-width: 1084px; }
+.guide { display: flex; flex-direction: column; gap: 44px; margin-top: 12px; }
 .guide__loading, .guide__pending { color: var(--ink-2); }
 .guide__pending { padding: 14px 16px; border-radius: var(--radius-sm); background: var(--surface); }
-.guide__section { display: flex; flex-direction: column; gap: 14px; }
-.guide__section h2 { font-size: 1.5rem; font-weight: 900; letter-spacing: -.01em; }
+.guide__section { display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 76px; }
+/* Section titles carry the card's ornament: a diamond and a fading hairline. */
+.guide__section h2 {
+  display: flex; align-items: center; gap: 12px;
+  font-size: 1.5rem; font-weight: 900; letter-spacing: -.01em;
+}
+.guide__section h2::before {
+  content: ''; flex: none; width: 9px; height: 9px; rotate: 45deg;
+  background: var(--el, var(--accent)); box-shadow: 0 0 10px var(--el, var(--accent));
+}
+.guide__section h2::after {
+  content: ''; flex: 1; height: 1px; margin-left: 4px;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--el, var(--accent)) 55%, transparent), transparent 80%);
+}
+
+/* Jump list: sticky tabs, the section in view lit in the element colour. */
+.gnav {
+  position: sticky; top: 0; z-index: 15; margin: 0 calc(-1 * clamp(16px, 3vw, 40px)) -20px; padding: 10px clamp(16px, 3vw, 40px);
+  background: color-mix(in oklab, var(--bg) 84%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-bottom: 1px solid color-mix(in oklab, var(--line) 70%, transparent);
+}
+.gnav ul { display: flex; gap: 4px; list-style: none; padding: 0; margin: 0; overflow-x: auto; scrollbar-width: none; }
+.gnav a {
+  position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px;
+  border-radius: 999px; white-space: nowrap; font-size: .82rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--ink-3); text-decoration: none; transition: color var(--t-fast), background var(--t-fast);
+}
+.gnav a::before { content: ''; width: 6px; height: 6px; rotate: 45deg; border: 1px solid currentColor; transition: background var(--t-fast), box-shadow var(--t-fast); }
+.gnav a:hover { color: var(--ink); background: var(--surface); }
+.gnav a[aria-current] { color: var(--ink); background: color-mix(in oklab, var(--el, var(--accent)) 16%, var(--surface)); }
+.gnav a[aria-current]::before { background: var(--el, var(--accent)); border-color: var(--el, var(--accent)); box-shadow: 0 0 8px var(--el, var(--accent)); }
+@media (min-width: 1000px) { .gnav { margin-inline: 0; padding-inline: 0; } }
+
+/* The right column is wide on desktop: lists go two-up there. */
+@container body (min-width: 820px) {
+  .gweapons, .apicks, .cons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .guide__lead { font-size: 1.1rem; font-weight: 700; color: var(--el); }
 .guide__points { display: grid; gap: 10px; padding-left: 0; list-style: none; max-width: 72ch; }
 .guide__points li { position: relative; padding-left: 22px; color: var(--ink-2); line-height: 1.55; }
@@ -924,7 +993,44 @@ a.member__face:hover span { color: var(--ink); }
 .fchip[class*='el-'][aria-pressed='true'] { background: var(--el); border-color: var(--el); color: var(--bg); }
 .roster__count { font-size: .85rem; font-weight: 700; color: var(--ink-3); }
 .roster__empty { color: var(--ink-2); padding: 24px 0; }
-.roster__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; list-style: none; padding: 0; }
+/* Grid view: the select-screen cards, sized by their cell (container units). */
+.roster__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 14px 4px; list-style: none; padding: 4px 10px 0; }
+.roster__grid li { container-type: inline-size; display: flex; justify-content: center; }
+.roster__grid .fcard { --row-h: 136cqw; }
+.fcard__detail {
+  font-style: normal; font-size: .62rem; font-weight: 700; color: var(--ink-2); letter-spacing: .02em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+.roster__grid:has(.fcard:hover) .fcard:not(:hover) .fcard__frame { filter: brightness(.7) saturate(.8); }
+.roster__grid .fcard__frame { transition: translate var(--t-mid) var(--ease-out), box-shadow var(--t-mid), filter var(--t-mid); }
+
+/* Wide screens: filters become a sticky side panel, the cards take the rest. */
+@media (min-width: 1100px) {
+  .roster { display: grid; grid-template-columns: 280px minmax(0, 1fr); grid-template-areas: 'head head' 'filters count' 'filters list'; grid-template-rows: auto auto 1fr; gap: 12px 36px; }
+  .roster__head { grid-area: head; }
+  .roster__filters {
+    grid-area: filters; align-self: start; position: sticky; top: 24px;
+    flex-direction: column; align-items: stretch; gap: 16px; padding: 18px; border-radius: var(--radius);
+    background: var(--surface); border: 1px solid var(--line);
+  }
+  .roster__search { max-width: none; flex: none; }
+  .roster__count { grid-area: count; align-self: end; }
+  .roster__grid, .marquee, .roster__empty { grid-area: list; }
+  /* The carousel runs edge to edge: filters go back above it. */
+  .roster:has(.marquee) { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'head' 'filters' 'count' 'list'; }
+  .roster:has(.marquee) .roster__filters { position: static; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 0; background: none; border: 0; }
+  .roster:has(.marquee) .roster__search { flex: 1 1 240px; max-width: 360px; }
+}
+/* Phones: each chip group is one swipeable line instead of a wall of chips. */
+@media (max-width: 700px) {
+  .roster__filters { gap: 8px; }
+  .roster__search { flex-basis: 100%; max-width: none; }
+  /* Elements and weapons swipe on one line each; the short groups share a line. */
+  .roster__chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .roster__chips:nth-child(2), .roster__chips:nth-child(3) { width: 100%; }
+  .roster__chips .fchip { flex: none; }
+  .roster__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 0; padding-inline: 4px; }
+}
 .rtile {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%;
   padding: 14px 10px 12px; border-radius: var(--radius-sm); background: var(--surface); text-align: center;
@@ -1128,6 +1234,31 @@ a.member__face:hover span { color: var(--ink); }
 .banner__four img[data-owned] { opacity: 1; box-shadow: 0 0 0 2px #8fd18a; }
 .pity__fields { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
 .pity__result[data-high] { color: #8fd18a; }
+/* Chance ring: the arc fills with the odds, gold until 90 %, then green. */
+.pity__out { display: grid; gap: 12px; justify-items: start; }
+@property --pa { syntax: '<number>'; inherits: true; initial-value: 0; }
+.pity__gauge {
+  --c: #f2c14e; --pa: var(--p); position: relative; width: 148px; aspect-ratio: 1; display: grid; place-items: center;
+  transition: --pa 600ms var(--ease-snap);
+}
+.pity__gauge::before {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from -90deg, var(--c) calc(var(--pa) * 360deg), var(--surface-2) 0);
+  -webkit-mask: radial-gradient(closest-side, transparent 80%, #000 81%); mask: radial-gradient(closest-side, transparent 80%, #000 81%);
+  filter: drop-shadow(0 0 10px color-mix(in oklab, var(--c) 40%, transparent));
+}
+.pity__gauge[data-high] { --c: #8fd18a; }
+.pity__gauge b { position: relative; font-size: 1.9rem; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.pity__gauge + .pity__result { margin-top: 0; }
+@media (min-width: 1100px) {
+  .pity { display: grid; grid-template-columns: minmax(0, 1fr) 360px; column-gap: 40px; align-items: start; }
+  .pity > :not(.pity__out) { grid-column: 1; }
+  .pity > .pity__out {
+    grid-column: 2; grid-row: 1 / span 4; justify-items: center; text-align: center; padding: 24px;
+    border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line);
+  }
+  .pity__gauge { width: 180px; }
+}
 
 /* Team calculator (/calcul) */
 .calc { display: grid; gap: 18px; }
@@ -1157,6 +1288,24 @@ a.member__face:hover span { color: var(--ink); }
 .calc__bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f2c14e, #ef7a5a); transition: width var(--t-mid) var(--ease-out); }
 .calc__bars b { font-variant-numeric: tabular-nums; }
 .calc__members { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 14px; list-style: none; padding: 0; margin: 0; }
+/* Wide screens: inputs on the left, the score panel stays in view on the right. */
+@media (min-width: 1200px) {
+  .calc { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); column-gap: 32px; align-items: start; }
+  .calc > * { grid-column: 1; }
+  .calc > .calc__result {
+    grid-column: 2; grid-row: 1 / span 12; top: 24px;
+    grid-template-columns: 1fr 1fr; padding: 22px; gap: 18px 20px;
+    background: radial-gradient(120% 80% at 100% 0%, color-mix(in oklab, #f2c14e 10%, transparent), transparent 60%), var(--surface);
+  }
+  .calc > .calc__result > div b { font-size: clamp(1.8rem, 2.4vw, 2.6rem); letter-spacing: -.02em; }
+  .calc > .calc__result .calc__bars { grid-column: 1 / -1; gap: 10px; }
+  .calc > .calc__result .calc__bars li { grid-template-columns: 1fr auto; grid-template-areas: 'name val' 'bar bar'; gap: 4px 10px; }
+  .calc > .calc__result .calc__bars li > span:first-child { grid-area: name; }
+  .calc > .calc__result .calc__bar { grid-area: bar; }
+  .calc > .calc__result .calc__bars b { grid-area: val; }
+  .calc__members { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .calc .dmg__fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .mem { border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
 .mem[data-empty] { border-style: dashed; background: transparent; }
 .mem__empty { margin: 0; padding: 28px; text-align: center; color: var(--ink-3); font-weight: 700; }
@@ -1227,3 +1376,16 @@ a.member__face:hover span { color: var(--ink); }
 .calc__legend dt { margin: 0; }
 .calc__legend dd { margin: 0; color: var(--ink-2); }
 .calc__legend kbd { display: inline-block; min-width: 28px; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); box-shadow: 0 2px 0 var(--line); font: inherit; font-weight: 900; font-size: .8rem; text-align: center; }
+
+/* ---------- Page transitions (View Transitions API) ---------- */
+.profile .card3d { view-transition-name: hero-card; }
+.top { view-transition-name: top; } /* the header stays put while the page changes */
+::view-transition-old(root) { animation: vt-out 180ms var(--ease-out) both; }
+::view-transition-new(root) { animation: vt-in 320ms var(--ease-snap) 60ms both; }
+::view-transition-group(hero-card) { animation-duration: 520ms; animation-timing-function: var(--ease-snap); z-index: 30; }
+::view-transition-old(hero-card), ::view-transition-new(hero-card) { height: 100%; object-fit: cover; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; translate: 0 14px; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

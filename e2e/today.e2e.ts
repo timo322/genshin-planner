@@ -123,7 +123,7 @@ test('the roster lists every character, filters, and opens profiles without a UI
   await page.goto('/')
   await page.getByRole('navigation', { name: 'Navigation' }).getByRole('link', { name: 'Persos' }).click()
   await expect(page).toHaveURL(/\/persos$/)
-  const tiles = page.locator('.rtile')
+  const tiles = page.locator('.roster__grid a')
   const total = await tiles.count()
   expect(total).toBeGreaterThan(100)
   await page.getByRole('button', { name: 'Cryo' }).click()

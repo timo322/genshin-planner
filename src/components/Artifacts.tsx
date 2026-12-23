@@ -13,8 +13,8 @@ export function ArtifactSection({ guide, worn, sets, element, t }: {
   const picks = guide?.artifacts ?? []
   if (picks.length === 0 && worn.length === 0) return null
   return (
-    <section className="guide__section">
-      <h3>{t.arts.title}</h3>
+    <section className="guide__section" id="g-arts">
+      <h2>{t.arts.title}</h2>
       {worn.length > 0 && <Worn worn={worn} sets={sets} review={reviewBuild(worn, guide, element)} element={element} t={t} />}
       {picks.length > 0 ? (
         <>

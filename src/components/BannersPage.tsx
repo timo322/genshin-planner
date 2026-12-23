@@ -183,10 +183,16 @@ function PityCalc({ t }: { t: Dict }) {
           {p.kind === 'character' ? t.banners.guaranteed : t.banners.fatePoint}
         </label>
       </div>
-      <p className="dmg__result pity__result" role="status" data-high={chance >= 0.9 || undefined}>
-        {t.banners.chance(wishes, pct(chance))}
-      </p>
-      <p className="guide__note">{t.banners.needFor(for50, for90, for50 * PRIMOS_PER_WISH, for90 * PRIMOS_PER_WISH)}</p>
+      <div className="pity__out">
+        <div className="pity__gauge" aria-hidden="true" data-high={chance >= 0.9 || undefined}
+          style={{ '--p': Math.min(1, chance) } as React.CSSProperties}>
+          <b>{pct(chance)}</b>
+        </div>
+        <p className="dmg__result pity__result" role="status" data-high={chance >= 0.9 || undefined}>
+          {t.banners.chance(wishes, pct(chance))}
+        </p>
+        <p className="guide__note">{t.banners.needFor(for50, for90, for50 * PRIMOS_PER_WISH, for90 * PRIMOS_PER_WISH)}</p>
+      </div>
     </section>
   )
 }
