@@ -88,7 +88,7 @@ export default {
       1: ['Recharge de la lance à 4 s et 8 d’énergie par Lunar-Charged : une de ses meilleures.', 'Spear cooldown down to 4 s and 8 Energy per Lunar-Charged: one of his best.'],
       6: ['Lunar-Charged +35 %, +10 % pour les alliés : sa meilleure selon KQM.', 'Lunar-Charged +35%, +10% for allies: his best according to KQM.'],
     },
-    weapons: [['Prospector\'s Shovel', 'mid'], ['Deathmatch', 'mid'], ['Ballad of the Fjords', 'mid']],
+    weapons: [['Bloodsoaked Ruins', 'high', 'sig'], ['Prospector\'s Shovel', 'mid'], ['Deathmatch', 'mid'], ['Ballad of the Fjords', 'mid']],
   },
   Aino: {
     version: 'Luna I',
@@ -122,7 +122,7 @@ export default {
     combo: [['E', 'CA3', 'E', 'CA3', 'Q'], ['Deux charges de compétence : une rotation de 18 s ou plus permet deux E. Priorité compétence > déchaînement.', 'Two Skill charges: an 18 s+ rotation allows two Skills. Priority Skill > Burst.']],
     cons: 'mid mid low mid low high',
     consNotes: { 6: ['Très forte selon KQM.', 'Very strong according to KQM.'] },
-    weapons: [],
+    weapons: [['Reliquary of Truth', 'high', 'sig']],
   },
   Durin: {
     version: '7.1',
@@ -195,7 +195,7 @@ export default {
     combo: [['E', 'N4', 'N4', 'E'], ['Priorité compétence > niveau = déchaînement. Le détail du combo n’a pas pu être lu.', 'Priority Skill > level = Burst. The full combo could not be read.']],
     cons: 'mid mid mid high low high',
     consNotes: { 6: ['Sa meilleure de loin selon KQM.', 'Her best by far according to KQM.'] },
-    weapons: [],
+    weapons: [['Lightbearing Moonshard', 'high', 'sig']],
   },
   Illuga: {
     version: '7.1',
@@ -268,7 +268,7 @@ export default {
     ],
     combo: [['E', 'Q', 'swap'], ['Priorité compétence > niveau > déchaînement.', 'Priority Skill > level > Burst.']],
     cons: 'high mid mid mid low high',
-    weapons: [],
+    weapons: [['Golden Frostbound Oath', 'high', 'sig']],
   },
   Nicole: {
     version: 'Luna VIII',
@@ -288,7 +288,7 @@ export default {
       1: ['Un peu meilleure que son arme signature dans la plupart des équipes.', 'Slightly better than her signature weapon in most teams.'],
       6: ['Ignore 40 % de la DÉF ennemie : excellente.', 'Ignores 40% enemy DEF: excellent.'],
     },
-    weapons: [['Angelos\' Heptades', 'high', ['Grosse ATQ selon KQM.', 'Big ATK according to KQM.']]],
+    weapons: [['Angelos\' Heptades', 'high', 'sig', ['Grosse ATQ selon KQM.', 'Big ATK according to KQM.']]],
   },
   Prune: {
     version: 'Luna VII',

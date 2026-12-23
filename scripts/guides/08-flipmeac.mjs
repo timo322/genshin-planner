@@ -88,6 +88,7 @@ export default {
       6: ['Compétence maintenue : attaque spéciale à 250 %, dégâts de suivi doublés au changement de perso, +10 % de dégâts de réactions stellaires.', 'Held Skill: special attack at 250%, follow-up damage doubled on swap, +10% Stellar reaction damage.'],
     },
     weapons: [
+      ['Silverdawn', 'high', 'sig'],
       ['King\'s Squire', 'mid', ['Arme à forger : à C0, un seul déchaînement peut faire près de 600 000 dégâts (HoYoverse).', 'Craftable weapon: at C0, a single Burst can deal nearly 600,000 damage (HoYoverse).']],
       ['Breezeborne Refrain', 'mid', ['En soutien dans l’équipe de Vesna : 240k DPS contre 227k avec Rainbow Serpent’s Rain Bow.', 'As support in Vesna’s team: 240k DPS against 227k with Rainbow Serpent’s Rain Bow.'], { gain: '+6 %' }],
       ['Rainbow Serpent\'s Rain Bow', 'mid'],
@@ -114,7 +115,7 @@ export default {
       4: ['Triple l’ATQ % et la Maîtrise données par son aptitude A4.', 'Triples the ATK% and EM from her A4.'],
       6: ['Multiplicateurs en plus et +20 % d’élévation pour elle. Équipe C6 : ×2,03 par rapport à C0.', 'Extra multipliers and +20% Elevation for herself. C6 team: ×2.03 over C0.'],
     },
-    weapons: [['Emberwell', 'mid', ['Arme utilisée dans ses équipes chez FlipMeAC (R5 dans le calcul de 4pcreverie).', 'Weapon used in her FlipMeAC teams (R5 in 4pcreverie’s calc).']]],
+    weapons: [['Beyond the Chrysalis', 'high', 'sig'], ['Emberwell', 'mid', ['Arme utilisée dans ses équipes chez FlipMeAC (R5 dans le calcul de 4pcreverie).', 'Weapon used in her FlipMeAC teams (R5 in 4pcreverie’s calc).']]],
   },
   Danica: {
     version: null,
@@ -138,7 +139,7 @@ export default {
       6: ['Le plus gros palier : équipe C6 avec Torrents of Spring à 326k DPS, contre 153k à C0 avec Blade of Atonement (×2,12).', 'The biggest step: C6 team with Torrents of Spring at 326k DPS, against 153k at C0 with Blade of Atonement (×2.12).'],
     },
     weapons: [
-      ['Torrents of Spring', 'high', ['R1 contre Blade of Atonement R5 : +6,9 % à C0, +8,2 % à C1 (calcul KQMS).', 'R1 against R5 Blade of Atonement: +6.9% at C0, +8.2% at C1 (KQMS calc).'], { gain: ['+6,9 %', 1] }],
+      ['Torrents of Spring', 'high', 'sig', ['R1 contre Blade of Atonement R5 : +6,9 % à C0, +8,2 % à C1 (calcul KQMS).', 'R1 against R5 Blade of Atonement: +6.9% at C0, +8.2% at C1 (KQMS calc).'], { gain: ['+6,9 %', 1] }],
       ['Blade of Atonement', 'mid', ['Arme utilisée en DPS chez FlipMeAC ; référence R5 du calcul KQMS.', 'Weapon used as DPS in FlipMeAC’s sheets; R5 baseline of the KQMS calc.']],
     ],
   },
