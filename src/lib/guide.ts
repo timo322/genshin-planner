@@ -29,6 +29,8 @@ export type Guide = {
   artifacts: ArtifactPick[]
   /** Acceptable main stats per slot, best first (absent: not listed). See scripts/artifact-stats.mjs. */
   mainStats?: { sands: string[]; goblet: string[]; circlet: string[] }
+  /** Substats best first; er: the Energy Recharge target in %. */
+  subStats?: { order: string[]; er?: number }
   sources: { label: string; url: string }[]
 }
 /** Generic 2-piece bonuses a mixed 2 + 2 can come from. `el`: the character's element. */

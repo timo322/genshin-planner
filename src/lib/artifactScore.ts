@@ -2,7 +2,7 @@ import type { Artifact, Element } from './gameData'
 import type { ArtifactPick, Guide, Impact } from './guide'
 
 /** Main-stat codes, as in scripts/artifact-stats.mjs (plus cd and other-element). */
-export type StatCode = 'atk' | 'hp' | 'def' | 'em' | 'er' | 'el' | 'phys' | 'crit' | 'cr' | 'heal'
+export type StatCode = 'atk' | 'hp' | 'def' | 'em' | 'er' | 'el' | 'phys' | 'crit' | 'cr' | 'cd' | 'heal'
 export type MainStats = NonNullable<Guide['mainStats']>
 export type Slot = keyof MainStats
 
@@ -22,6 +22,7 @@ function fits(prop: string, want: StatCode, element: Element): boolean {
     case 'phys': return prop === 'FIGHT_PROP_PHYSICAL_ADD_HURT'
     case 'crit': return prop === 'FIGHT_PROP_CRITICAL' || prop === 'FIGHT_PROP_CRITICAL_HURT'
     case 'cr': return prop === 'FIGHT_PROP_CRITICAL'
+    case 'cd': return prop === 'FIGHT_PROP_CRITICAL_HURT'
     case 'heal': return prop === 'FIGHT_PROP_HEAL_ADD'
   }
 }
@@ -84,7 +85,7 @@ const ROLL: Record<string, number> = {
 const SUB_FOR: Partial<Record<StatCode, string[]>> = {
   atk: ['FIGHT_PROP_ATTACK_PERCENT'], hp: ['FIGHT_PROP_HP_PERCENT'], def: ['FIGHT_PROP_DEFENSE_PERCENT'],
   em: ['FIGHT_PROP_ELEMENT_MASTERY'], er: ['FIGHT_PROP_CHARGE_EFFICIENCY'],
-  crit: ['FIGHT_PROP_CRITICAL', 'FIGHT_PROP_CRITICAL_HURT'], cr: ['FIGHT_PROP_CRITICAL'],
+  crit: ['FIGHT_PROP_CRITICAL', 'FIGHT_PROP_CRITICAL_HURT'], cr: ['FIGHT_PROP_CRITICAL'], cd: ['FIGHT_PROP_CRITICAL_HURT'],
 }
 /** Useful rolls for full marks, and the floor below which they count for nothing. */
 const ROLLS_FULL = 36, ROLLS_FLOOR = 10
@@ -117,7 +118,7 @@ export function reviewBuild(pieces: Artifact[], guide: Guide | null, element: El
     : []
   const cv = critValue(pieces)
   // A support or healer (circlet not CRIT first) is not asked for CRIT rolls.
-  const critMatters = !guide?.mainStats || ['crit', 'cr'].includes(guide.mainStats.circlet[0])
+  const critMatters = !guide?.mainStats || ['crit', 'cr', 'cd'].includes(guide.mainStats.circlet[0])
   const rolls = usefulRolls(pieces, guide?.mainStats, critMatters)
 
   const parts: [number, number][] = [[Math.max(0, Math.min(1, (rolls - ROLLS_FLOOR) / (ROLLS_FULL - ROLLS_FLOOR))), 0.35]]

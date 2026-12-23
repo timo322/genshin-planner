@@ -63,6 +63,17 @@ describe('recommendedBuild', () => {
     expect([b.sands, b.goblet, b.circlet]).toEqual(['ATTACK_PERCENT', 'ELEC_ADD_HURT', 'CRITICAL'])
     expect(b.rolls.CRITICAL_HURT).toBe(10)
   })
+  it('turns a 2 + 2 mix and the substat order into pieces and rolls', () => {
+    const guide = {
+      artifacts: [{ kind: 'mix', bonus: ['em', 'em'] }, { kind: '4', sets: [15046] }],
+      mainStats: { sands: ['em'], goblet: ['em'], circlet: ['cr'] },
+      subStats: { order: ['crit', 'em', 'er'], er: 120 },
+    }
+    const b = recommendedBuild(guide, 'dendro', 'catalyst', null)
+    expect([b.setA, b.setB]).toEqual([15026, 15003])
+    expect([b.sands, b.goblet, b.circlet]).toEqual(['ELEMENT_MASTERY', 'ELEMENT_MASTERY', 'CRITICAL'])
+    expect(b.rolls).toEqual({ CHARGE_EFFICIENCY: 4, CRITICAL: 4, CRITICAL_HURT: 7, ELEMENT_MASTERY: 5 })
+  })
   it('falls back to a CRIT build without a guide', () => {
     const b = recommendedBuild(null, 'pyro', 'sword', null)
     expect([b.weaponId, b.goblet, b.circlet]).toEqual([null, 'FIRE_ADD_HURT', 'CRITICAL'])

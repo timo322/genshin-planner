@@ -795,6 +795,11 @@ a.member__face:hover span { color: var(--ink); }
 /* Artifacts (Artifacts.tsx): recommended sets in the weapons' list style,
    then the five pieces a showcase character wears. */
 .arts__sub { margin: 4px 0 10px; font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.astats { margin-top: 14px; }
+.astats dl { display: grid; gap: 6px; margin: 0; }
+.astats dl > div { display: flex; gap: 10px; align-items: baseline; }
+.astats dt { min-width: 7em; font-size: .85rem; color: var(--ink-3); }
+.astats dd { margin: 0; font-weight: 700; }
 .apicks { display: grid; gap: 10px; list-style: none; padding: 0; margin: 0 0 6px; }
 .apick { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; padding: 14px 16px; border-radius: var(--radius-sm); background: var(--surface); }
 .apick--key { background: linear-gradient(100deg, rgb(243 207 122 / .1), var(--surface) 45%); box-shadow: inset 0 0 0 1px rgb(243 207 122 / .25); }

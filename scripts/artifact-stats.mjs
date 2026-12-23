@@ -5,6 +5,7 @@
 //   phys               Physical DMG Bonus
 //   crit               CRIT Rate or CRIT DMG
 //   cr                 CRIT Rate only (Favonius or a set that needs it)
+//   cd                 CRIT DMG only
 //   heal               Healing Bonus
 // Merged into the guides by scripts/build-guides.mjs. Same sources as
 // artifact-builds.mjs: KQM quick guides from 5.5 on, community consensus
@@ -145,6 +146,13 @@ export default {
   Vodyanitsa: 'hp / hp / hp',
   Alyosha: 'er|atk / atk / heal|atk',
   Odette: 'atk / atk / crit',
+  // Sent by the user (2026-12). 4th part: substats, best first; erN = ER target %.
+  Mitya: 'em / em / cr / crit > em > er120',
+  Valeriy: 'atk / atk / atk / atk > er200',
+  Anastasya: 'atk / atk / cd / crit > atk > er120',
+  Vesna: 'atk / atk / cd / crit > atk > er125',
+  Danica: 'atk / atk / atk / atk > er200',
+  Linnea: 'def / def / cr / crit > def > er0',
   // ---- Travelers ----
   'Traveler (Anemo)': 'atk|em / el / crit',
   'Traveler (Geo)': ATK_DPS,

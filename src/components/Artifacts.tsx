@@ -20,9 +20,30 @@ export function ArtifactSection({ guide, worn, sets, element, t }: {
         <>
           {worn.length > 0 && <h4 className="arts__sub">{t.arts.recommended}</h4>}
           <ol className="apicks">{picks.map((p, i) => <Pick key={i} pick={p} sets={sets} element={element} t={t} />)}</ol>
+          {guide?.mainStats && <StatAdvice guide={guide} element={element} t={t} />}
         </>
       ) : <p className="guide__pending">{t.arts.none}</p>}
     </section>
+  )
+}
+
+/** Recommended main stats per piece, then substats best first. */
+function StatAdvice({ guide, element, t }: { guide: Guide; element: Element; t: Dict }) {
+  const m = guide.mainStats!
+  const sub = guide.subStats
+  const name = (code: string) => statName(code as StatCode, element, t)
+  return (
+    <div className="astats">
+      <h4 className="arts__sub">{t.arts.statsAdvice}</h4>
+      <dl>
+      {(['sands', 'goblet', 'circlet'] as const).map((slot) => (
+        <div key={slot}><dt>{t.arts.slots[slot]}</dt><dd>{m[slot].map(name).join(t.arts.or)}</dd></div>
+      ))}
+      {sub && (
+        <div><dt>{t.arts.subs}</dt><dd>{sub.order.map((c) => c === 'er' && sub.er !== undefined ? t.arts.erTarget(sub.er) : name(c)).join(' > ')}</dd></div>
+      )}
+      </dl>
+    </div>
   )
 }
 

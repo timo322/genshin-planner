@@ -171,23 +171,76 @@ const MAIN_OF: Record<string, string> = {
 }
 type GuideLike = {
   weapons?: { id: number; signature?: boolean }[]
-  artifacts?: { kind: string; sets?: number[] }[]
+  artifacts?: { kind: string; sets?: number[]; bonus?: string[] }[]
   mainStats?: { sands?: string[]; goblet?: string[]; circlet?: string[] }
+  subStats?: { order: string[]; er?: number }
+}
+
+// A guide's 'mix' entry (2 + 2 of any sets giving these bonuses): sets that
+// give each bonus at 2 pieces, best known first.
+const MIX_SETS: Record<string, number[]> = {
+  em: [15026, 15003], // Gilded Dreams, Wanderer's Troupe
+  atk: [15001, 15019], // Gladiator's Finale, Shimenawa's Reminiscence
+  er: [15020, 10012], // Emblem of Severed Fate, Scholar
+  hp: [15017, 15030], // Tenacity of the Millelith, Vourukasha's Glow
+  def: [15021, 15015], // Husk of Opulent Dreams, Retracing Bolide
+}
+function mixSets(bonus: string[]): [number, number] | null {
+  const used: number[] = []
+  for (const b of bonus.slice(0, 2)) {
+    const id = MIX_SETS[b]?.find((x) => !used.includes(x))
+    if (id === undefined) return null
+    used.push(id)
+  }
+  return used.length === 2 ? [used[0], used[1]] : null
+}
+
+const SUB_OF: Record<string, string> = {
+  atk: 'ATTACK_PERCENT', hp: 'HP_PERCENT', def: 'DEFENSE_PERCENT', em: 'ELEMENT_MASTERY', cr: 'CRITICAL', cd: 'CRITICAL_HURT',
+}
+const ER_ROLL = 5.51
+/**
+ * 20 useful substat rolls from a guide's substat order: enough ER rolls for
+ * its target (at most 10), then about two thirds of the rest on the first
+ * stat and the remainder on the second. CRIT splits 3 Rate : 5 DMG.
+ */
+function rollsFrom(order: string[], er: number | undefined): Record<string, number> {
+  const rolls: Record<string, number> = {}
+  const erRolls = er === undefined ? 0 : Math.min(10, Math.max(0, Math.ceil((er - 100) / ER_ROLL)))
+  if (erRolls) rolls.CHARGE_EFFICIENCY = erRolls
+  const stats = order.filter((c) => c !== 'er')
+  let left = 20 - erRolls
+  stats.slice(0, 2).forEach((c, i, all) => {
+    const n = i === all.length - 1 ? left : Math.round(left * 2 / 3)
+    left -= n
+    if (c === 'crit') {
+      const rate = Math.round(n * 3 / 8)
+      rolls.CRITICAL = (rolls.CRITICAL ?? 0) + rate
+      rolls.CRITICAL_HURT = (rolls.CRITICAL_HURT ?? 0) + n - rate
+    } else if (SUB_OF[c]) rolls[SUB_OF[c]] = (rolls[SUB_OF[c]] ?? 0) + n
+  })
+  return rolls
 }
 
 /**
  * The build a guide recommends, at level 90: signature (else first) weapon,
- * first listed set (4 pieces, or both sets of a 2 + 2), first main stat of
- * each piece, and 20 useful substat rolls (a good, not perfect, build):
- * CRIT 6 + 10 when CRIT matters, the rest on the scaling stat and ER.
+ * first listed set (4 pieces, a 2 + 2, or two sets for a 'mix'), first main
+ * stat of each piece, and 20 useful substat rolls (a good, not perfect,
+ * build): the guide's substat order when it has one, else CRIT 6 + 10 when
+ * CRIT matters and the rest on the scaling stat and ER.
  */
 export function recommendedBuild(guide: GuideLike | null, element: Element, weaponType: string, weaponStats: Record<string, { type: string }> | null): Build {
   const fits = (id: number) => !weaponStats || weaponStats[id]?.type === weaponType
   const weapons = (guide?.weapons ?? []).filter((w) => fits(w.id))
   const weaponId = (weapons.find((w) => w.signature) ?? weapons[0])?.id ?? null
-  const pick = guide?.artifacts?.find((a) => a.sets?.length && (a.kind === '4' || a.kind === '2+2'))
-  const setA = pick?.sets?.[0] ?? null
-  const setB = pick?.kind === '2+2' ? pick.sets?.[1] ?? null : setA
+  // First listed set that resolves to pieces: 4, named 2 + 2, or a 'mix'.
+  let setA: number | null = null, setB: number | null = null
+  for (const a of guide?.artifacts ?? []) {
+    if (a.kind === '4' && a.sets?.length) { setA = setB = a.sets[0]; break }
+    if (a.kind === '2+2' && a.sets?.length === 2) { [setA, setB] = a.sets; break }
+    const mix = a.kind === 'mix' && a.bonus ? mixSets(a.bonus) : null
+    if (mix) { [setA, setB] = mix; break }
+  }
   const main = (slot: 'sands' | 'goblet' | 'circlet', fallback: string) => {
     const code = guide?.mainStats?.[slot]?.[0]
     if (!code) return fallback
@@ -199,9 +252,11 @@ export function recommendedBuild(guide: GuideLike | null, element: Element, weap
   const circlet = main('circlet', 'CRITICAL')
   const crit = circlet === 'CRITICAL' || circlet === 'CRITICAL_HURT'
   const scaling = ['ATTACK_PERCENT', 'HP_PERCENT', 'DEFENSE_PERCENT', 'ELEMENT_MASTERY'].includes(sands) ? sands : 'ATTACK_PERCENT'
-  const rolls: Record<string, number> = crit
-    ? { CRITICAL: 6, CRITICAL_HURT: 10, [scaling]: 2, CHARGE_EFFICIENCY: 2 }
-    : { [scaling]: 12, CHARGE_EFFICIENCY: 6, CRITICAL: 2 }
+  const rolls: Record<string, number> = guide?.subStats
+    ? rollsFrom(guide.subStats.order, guide.subStats.er)
+    : crit
+      ? { CRITICAL: 6, CRITICAL_HURT: 10, [scaling]: 2, CHARGE_EFFICIENCY: 2 }
+      : { [scaling]: 12, CHARGE_EFFICIENCY: 6, CRITICAL: 2 }
   return { levelStep: 13, weaponId, setA, setB, sands, goblet, circlet, rolls }
 }
 

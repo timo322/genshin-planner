@@ -145,6 +145,25 @@ export default {
   Vodyanitsa: [[TOTM, 'key'], ['Tenacity of the Millelith + Vourukasha\'s Glow', 'high', ['Si les DPS ne montent pas avec l’ATQ.', 'If the DPS do not scale with ATK.']], [SCROLL, 'mid'], ['Archaic Petra', 'mid', ['Avec un Geo.', 'With a Geo unit.']]],
   Alyosha: [['Heart of the Furnace', 'key', ['Équipes Stellar-Conduct.', 'Stellar-Conduct teams.']], [SUPPORT_NO, 'high'], ['Instructor', 'low']],
   Odette: [['Heart of the Furnace', 'key'], ['Disenchantment in Deep Shadow', 'high', ['Si un autre porte Heart of the Furnace.', 'If someone else holds Heart of the Furnace.']], ['A Day Carved From Rising Winds', 'mid'], [TOTM, 'mid'], ['mix: atk', 'low']],
+  // Builds sent by the user (2026-12), after FlipMeAC.
+  Mitya: [
+    ['mix: em em', 'key', ['Le meilleur en DPS.', 'Best as DPS.']],
+    ['Disenchantment in Deep Shadow', 'high'],
+    [TOTM, 'mid', ['En soutien ou sub-DPS. Ne se cumule pas : un seul porteur par équipe.', 'As support or sub-DPS. Does not stack: one holder per team.']],
+  ],
+  Valeriy: [
+    ['Instructor', 'key', ['Si le DPS principal monte avec la maîtrise (Mitya).', 'If the main DPS scales on Mastery (Mitya).']],
+    ['Heart of the Furnace', 'high', ['Ne se cumule pas : un seul porteur par équipe.', 'Does not stack: one holder per team.']],
+    [SUPPORT_NO, 'high', ['Ne se cumule pas : un seul porteur par équipe.', 'Does not stack: one holder per team.']],
+  ],
+  Anastasya: [
+    ['Epochal Advent', 'key'],
+    ['Disenchantment in Deep Shadow', 'high'],
+    ['Heart of the Furnace', 'mid', ['En soutien. Ne se cumule pas : un seul porteur par équipe.', 'As support. Does not stack: one holder per team.']],
+  ],
+  Vesna: [['Scarlet Proof', 'key'], ['Viridescent Venerer', 'high', ['Ne se cumule pas : un seul porteur par équipe.', 'Does not stack: one holder per team.']]],
+  Danica: [[TOTM, 'key', ['Ne se cumule pas : un seul porteur par équipe.', 'Does not stack: one holder per team.']], ['Heart of the Furnace', 'high', ['Ne se cumule pas : un seul porteur par équipe.', 'Does not stack: one holder per team.']], [SUPPORT_NO, 'high', ['Ne se cumule pas : un seul porteur par équipe.', 'Does not stack: one holder per team.']]],
+  Linnea: [['Aubade of Morningstar and Moon', 'key'], ['Husk of Opulent Dreams', 'high']],
 
   // ---- Travelers ----
   'Traveler (Anemo)': [['Viridescent Venerer', 'key'], [SUPPORT_NO, 'mid']],

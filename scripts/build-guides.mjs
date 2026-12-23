@@ -79,14 +79,29 @@ const frSetRe = new RegExp(`\\b(?:${frSetNames.map(([en]) => esc(en)).join('|')}
 const frSet = new Map(frSetNames)
 const frenchSets = (text) => text.replace(frSetRe, (m) => frSet.get(m))
 
-// Main stats (scripts/artifact-stats.mjs): 'sands / goblet / circlet'.
-const STATS = new Set(['atk', 'hp', 'def', 'em', 'er', 'el', 'phys', 'crit', 'cr', 'heal'])
+// Main stats (scripts/artifact-stats.mjs): 'sands / goblet / circlet', then
+// optionally ' / sub > sub > erN': substats best first, erN the ER target in %.
+const STATS = new Set(['atk', 'hp', 'def', 'em', 'er', 'el', 'phys', 'crit', 'cr', 'cd', 'heal'])
+const SUBS = new Set(['atk', 'hp', 'def', 'em', 'er', 'crit', 'cr', 'cd'])
 function mainStats(name) {
   const spec = artifactStats[name]
   if (!spec) return undefined
-  const slots = spec.split('/').map((x) => x.trim().split('|'))
-  if (slots.length !== 3 || !slots.flat().every((x) => STATS.has(x))) fail(`${name} main stats: "${spec}"`)
+  const parts = spec.split('/').map((x) => x.trim())
+  const slots = parts.slice(0, 3).map((x) => x.split('|'))
+  if (parts.length < 3 || parts.length > 4 || !slots.flat().every((x) => STATS.has(x))) fail(`${name} main stats: "${spec}"`)
   return { sands: slots[0], goblet: slots[1], circlet: slots[2] }
+}
+function subStats(name) {
+  const sub = artifactStats[name]?.split('/')[3]
+  if (!sub) return undefined
+  let er
+  const order = sub.split('>').map((x) => x.trim()).map((x) => {
+    const m = /^er(\d+)$/.exec(x)
+    if (m) { er = Number(m[1]); return 'er' }
+    if (!SUBS.has(x)) fail(`${name} substats: "${x}"`)
+    return x
+  })
+  return { order, ...(er !== undefined && { er }) }
 }
 
 function artifacts(name) {
@@ -147,6 +162,7 @@ function build(name, g) {
     }),
     artifacts: artifacts(name),
     ...(mainStats(name) && { mainStats: mainStats(name) }),
+    ...(subStats(name) && { subStats: subStats(name) }),
     sources: g.sources ?? sources(name),
   }
   return guide
