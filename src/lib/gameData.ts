@@ -54,6 +54,16 @@ type WeaponData = { name: Named; rarity: number; icon: string; ascension: Ascens
 
 const SERIES = data.series as Record<BookSeries, SeriesData>
 const CHARACTERS = data.characters as unknown as Record<string, CharacterData>
+// The Traveler has one entry per element ("10000005-505"): name each with its
+// element so lists and titles tell them apart ("Aether (Cryo)").
+const ELEMENT_NAME: Record<string, Named> = {
+  pyro: { fr: 'Pyro', en: 'Pyro' }, hydro: { fr: 'Hydro', en: 'Hydro' }, anemo: { fr: 'Anémo', en: 'Anemo' },
+  electro: { fr: 'Électro', en: 'Electro' }, dendro: { fr: 'Dendro', en: 'Dendro' }, cryo: { fr: 'Cryo', en: 'Cryo' }, geo: { fr: 'Géo', en: 'Geo' },
+}
+for (const [key, c] of Object.entries(CHARACTERS)) {
+  const el = ELEMENT_NAME[c.element]
+  if (key.includes('-') && el) c.name = { fr: `${c.name.fr} (${el.fr})`, en: `${c.name.en} (${el.en})` }
+}
 const MATERIALS: Record<string, MaterialData> = { ...(data.materials as Record<string, MaterialData>) }
 let WEAPONS: Record<string, WeaponData> = {}
 
