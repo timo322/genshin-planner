@@ -383,6 +383,24 @@ function scalingOf(en, fr) {
     return rows
   })
 }
+// Base HP/ATK/DEF and the ascension stat at each level step, for the team
+// calculator's build editor: [level, ascension, hp, atk, def, special]. The
+// special stat is in game units (EM raw, percent stats in %).
+const LEVEL_STEPS = [[1, 0], [20, 0], [20, 1], [40, 1], [40, 2], [50, 2], [50, 3], [60, 3], [60, 4], [70, 4], [70, 5], [80, 5], [80, 6], [90, 6]]
+const r2 = (x) => Math.round(x * 100) / 100
+function baseStatsOf(key, name) {
+  const c = g.characters(name) ?? (key.startsWith('10000007') ? g.characters('Lumine') : g.characters('Aether'))
+  if (!c?.stats) return null
+  const sub = c.substatType
+  const pct = sub !== 'FIGHT_PROP_ELEMENT_MASTERY'
+  return {
+    sub,
+    levels: LEVEL_STEPS.map(([lv, asc]) => {
+      const st = c.stats(lv, asc === (lv === 1 ? 0 : LEVEL_STEPS.find(([l]) => l === lv)[1]) ? '-' : '+')
+      return [lv, asc, r2(st.hp), r2(st.attack), r2(st.defense), r2(pct ? st.specialized * 100 : st.specialized)]
+    }),
+  }
+}
 await mkdir(OUT_PROFILES, { recursive: true })
 for (const key of Object.keys(characters)) {
   const name = gdbNames.get(key)
@@ -393,6 +411,7 @@ for (const key of Object.keys(characters)) {
   const profile = {
     talents: ['combat1', 'combat2', 'combat3'].map((k) => tal((t) => t[k]?.name)),
     scaling: scalingOf(g.talents(name), g.talents(name, { resultLanguage: 'French' })),
+    base: baseStatsOf(key, name),
     // Enka's proud-skill group per combat talent: the key of the extra
     // levels constellations add (proudSkillExtraLevelMap).
     proud: (enka[key]?.SkillOrder ?? []).map((id) => enka[key]?.ProudMap?.[id] ?? null),

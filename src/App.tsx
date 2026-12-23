@@ -14,7 +14,8 @@ import { useSync } from './lib/sync'
 import { Account } from './components/Account'
 import { ProfilePage } from './components/ProfilePage'
 import { Roster } from './components/Roster'
-import { BANNERS_PATH, onLinkClick, ROSTER_PATH, useRoute, WEEK_PATH } from './lib/route'
+import { BANNERS_PATH, CALC_PATH, onLinkClick, ROSTER_PATH, useRoute, WEEK_PATH } from './lib/route'
+import { CalcPage } from './components/CalcPage'
 import { WeekPage } from './components/WeekPage'
 import { BannersPage } from './components/BannersPage'
 import { effectiveTarget, planFor, sortPlans, type TargetLevels } from './plan'
@@ -160,6 +161,7 @@ export default function App() {
           <a href="/" onClick={onLinkClick} aria-current={route.name === 'today' ? 'page' : undefined}>{t.nav.today}</a>
           <a href={WEEK_PATH} onClick={onLinkClick} aria-current={route.name === 'week' ? 'page' : undefined}>{t.nav.week}</a>
           <a href={BANNERS_PATH} onClick={onLinkClick} aria-current={route.name === 'banners' ? 'page' : undefined}>{t.nav.banners}</a>
+          <a href={CALC_PATH} onClick={onLinkClick} aria-current={route.name === 'calc' ? 'page' : undefined}>{t.nav.calc}</a>
           <a href={ROSTER_PATH} onClick={onLinkClick} aria-current={route.name === 'roster' || route.name === 'profile' ? 'page' : undefined}>{t.nav.roster}</a>
         </nav>
         {server && (
@@ -181,7 +183,9 @@ export default function App() {
       </header>
 
       <main className="main">
-        {route.name === 'banners' ? (
+        {route.name === 'calc' ? (
+          <CalcPage characters={characters} t={t} />
+        ) : route.name === 'banners' ? (
           <BannersPage characters={characters} hasAccount={!!server} t={t} />
         ) : route.name === 'week' && server ? (
           plans.length > 0

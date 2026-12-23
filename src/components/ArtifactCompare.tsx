@@ -2,7 +2,11 @@ import { useState } from 'react'
 import type { Dict } from '../i18n'
 import { applyLines, hitDamage, type Options, type ScalingPart, type StatLine, type Stats } from '../lib/damage'
 import type { Artifact } from '../lib/gameData'
-import { pctText } from './DamageCalc'
+
+export const pctText = (x: number, lang: string) => {
+  const v = (x * 100).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB', { maximumFractionDigits: 1, minimumFractionDigits: 1 })
+  return `${x >= 0 ? '+' : ''}${v} %`.replace(' %', lang === 'fr' ? '\u202f%' : '%')
+}
 
 type Slot = Artifact['slot']
 const SLOTS: Slot[] = ['flower', 'plume', 'sands', 'goblet', 'circlet']

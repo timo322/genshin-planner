@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import type { Dict } from '../i18n'
 import { characterSummary, profileOf, type Tracked } from '../lib/gameData'
-import { goBack, ROSTER_PATH } from '../lib/route'
+import { CALC_PATH, goBack, onLinkClick, ROSTER_PATH } from '../lib/route'
 import type { Plan } from '../plan'
 import { GuideSections } from './GuideSections'
 import { ProfileCard } from './ProfileCard'
@@ -114,8 +114,10 @@ export function ProfilePage({ charKey, plan, t, tracked, hasUid, onTrack }: Prop
           </>) : <TrackForm name={name} tracked={tracked} hasUid={hasUid} onTrack={onTrack} t={t} />}
         </div>
       </div>
-      <GuideSections charKey={c.key} element={c.element} worn={c.artifacts} t={t}
-        calc={plan && { combat: plan.character.combat, charLevel: c.level, talents: c.talents, weaponId: c.weapon?.id ?? null, weaponType: profile.weapon }} />
+      <p className="profile__calc">
+        <a className="btn-link" href={`${CALC_PATH}?perso=${encodeURIComponent(charKey)}`} onClick={onLinkClick}>{t.calc.fromProfile}</a>
+      </p>
+      <GuideSections charKey={c.key} element={c.element} worn={c.artifacts} t={t} />
     </article>
   )
 }
