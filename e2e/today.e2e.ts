@@ -182,3 +182,18 @@ test('a character outside the showcase can be followed by hand and joins Today',
   await page.goto('/')
   await expect(page.locator('.card', { hasText: 'Alhaitham' })).toHaveCount(0)
 })
+
+test('the damage calculator shows hits, compares a weapon and an artifact', async ({ page }) => {
+  await openSample(page)
+  await page.goto('/perso/10000073') // sample Nahida carries showcase stats
+  const calc = page.locator('.dmg')
+  await expect(calc.getByRole('heading', { name: 'Dégâts' })).toBeVisible()
+  await calc.locator('.dmg__tab').nth(1).click()
+  await expect(calc.locator('.dmg__table tbody tr')).toHaveCount(3)
+  await calc.locator('.dmg__swap select').selectOption({ label: '★★★★★ Mille rêves flottants' })
+  await expect(calc.getByText(/de dégâts moyens par rapport à ton arme actuelle/)).toBeVisible()
+  const cmp = calc.locator('.acmp')
+  await cmp.locator('.acmp__sub select').nth(0).selectOption('CRITICAL')
+  await cmp.locator('.acmp__sub input').nth(0).fill('10.5')
+  await expect(cmp.getByRole('status')).toContainText('dégâts moyens')
+})

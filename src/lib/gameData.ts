@@ -170,6 +170,8 @@ export type Character = {
   /** Equipped weapon, when the showcase sends it and the data knows it. */
   weapon: Weapon | null
   artifacts: Artifact[]
+  /** Showcase stats for the damage calculator; absent for hand-followed characters. */
+  combat?: Combat
   /** Followed by hand from its profile, not from the showcase. */
   manual?: true
 }
@@ -207,9 +209,26 @@ export type ShowcaseCharacter = {
   ascension: number
   skills: Record<string, number>
   /** Equipped weapon (absent in showcases cached before weapons were supported). */
-  weapon?: { id: number; level: number; ascension: number }
+  weapon?: { id: number; level: number; ascension: number; refine?: number; stats?: { prop: string; value: number }[] }
   /** Equipped artifacts (absent in showcases cached before they were supported). */
   artifacts?: Artifact[]
+  /** Final character-screen stats by fightPropMap id (absent in older caches). */
+  stats?: Record<string, number>
+  cons?: number
+  extra?: Record<string, number>
+}
+
+/** What the damage calculator reads from a showcase character. */
+export type Combat = {
+  /** Final character-screen stats by fightPropMap id. */
+  stats: Record<string, number>
+  /** Constellations unlocked, 0..6. */
+  cons: number
+  /** Talent levels constellations add, by Enka proud-skill group. */
+  extra: Record<string, number>
+  /** Weapon refinement and its current stats (FIGHT_PROP_*, as Enka shows them). */
+  weaponRefine: number
+  weaponStats: { prop: string; value: number }[]
 }
 
 /** One equipped artifact, as the proxy sends it. `prop` is Enka's FIGHT_PROP_* name. */
@@ -278,5 +297,14 @@ export function toCharacter(entry: ShowcaseCharacter): Character | null {
     iconUrl: iconUrl(info.icon),
     weapon: toWeapon(entry.weapon),
     artifacts: entry.artifacts ?? [],
+    ...(entry.stats && {
+      combat: {
+        stats: entry.stats,
+        cons: entry.cons ?? 0,
+        extra: entry.extra ?? {},
+        weaponRefine: entry.weapon?.refine ?? 1,
+        weaponStats: entry.weapon?.stats ?? [],
+      },
+    }),
   }
 }

@@ -45,12 +45,21 @@ export type Gain = { value: string; source: number }
 
 export type ProfileData = {
   talents: Named[]
+  /** Damage rows of the three combat talents (calculator). */
+  scaling?: ScalingRow[][]
+  /** Enka proud-skill group of each combat talent: keys of constellation extra levels. */
+  proud?: (number | null)[]
   constellations: { name: Named; text: Named; icon: string | null }[]
 }
+
+import type { ScalingRow } from './damage'
 
 const guides = import.meta.glob<Guide>('../data/guides/*.json', { import: 'default' })
 const profiles = import.meta.glob<ProfileData>('../data/profiles/*.json', { import: 'default' })
 const weaponFx = () => import('../data/weapon-effects.json').then((m) => m.default as Record<string, { name: Named; text: Named }>)
+
+export type WeaponStats = Record<string, { type: string; atk: number; sub?: { prop: string; value: number } }>
+export const loadWeaponStats = () => import('../data/weapon-stats.json').then((m) => m.default as WeaponStats)
 
 const artifactSets = () => import('../data/artifacts.json').then((m) => m.default as Record<string, ArtifactSet>)
 

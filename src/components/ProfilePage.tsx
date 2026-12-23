@@ -114,7 +114,8 @@ export function ProfilePage({ charKey, plan, t, tracked, hasUid, onTrack }: Prop
           </>) : <TrackForm name={name} tracked={tracked} hasUid={hasUid} onTrack={onTrack} t={t} />}
         </div>
       </div>
-      <GuideSections charKey={c.key} element={c.element} worn={c.artifacts} t={t} />
+      <GuideSections charKey={c.key} element={c.element} worn={c.artifacts} t={t}
+        calc={plan && { combat: plan.character.combat, charLevel: c.level, talents: c.talents, weaponId: c.weapon?.id ?? null, weaponType: profile.weapon }} />
     </article>
   )
 }

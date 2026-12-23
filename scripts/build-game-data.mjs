@@ -345,6 +345,44 @@ const both = (name, kind) => {
   if (!en) fail(`${name}: no ${kind}`)
   return (pick) => ({ en: pick(en), fr: pick(fr ?? en) || pick(en) })
 }
+// Damage rows of each combat talent, for the damage calculator. A label is
+// "Name|template": the template holds {paramN:FORMAT} tokens, each followed by
+// the stat it scales on ("Max HP", "DEF", "Elemental Mastery"; ATK when none)
+// and an optional hit count ("×3"). "a/b" lists alternatives (low/high plunge).
+const NOT_DAMAGE = /cost|duration|\bcd\b|cooldown|interval|regenerat|heal|shield|absorption|stamina|increase|bonus|reduction|limit|energy|stack|count|range|threshold|resistance|decrease|consumption|charges|speed|radius|max|buff|duration|movement/i
+const IS_DAMAGE = /dmg|attack|shot|plunge|hit/i
+const TOKEN = /\{(param\d+):([A-Z0-9]+)\}\s*(Max HP|HP|DEF|ATK|Elemental Mastery)?\s*(?:[×x*]\s*(\d+))?/g
+const STAT_OF = { 'Max HP': 'hp', HP: 'hp', DEF: 'def', ATK: 'atk', 'Elemental Mastery': 'em' }
+function parseVariant(tpl, params) {
+  const parts = []
+  for (const m of tpl.matchAll(TOKEN)) {
+    const values = params[m[1]]
+    if (!values) return null
+    parts.push({
+      stat: m[2].includes('P') ? STAT_OF[m[3] ?? 'ATK'] : 'flat',
+      hits: m[4] ? Number(m[4]) : 1,
+      v: values.map((x) => Math.round(x * 1e5) / 1e5),
+    })
+  }
+  // A damage value always scales on a stat; a flat-only template is not damage.
+  return parts.some((p) => p.stat !== 'flat') ? parts : null
+}
+function scalingOf(en, fr) {
+  return ['combat1', 'combat2', 'combat3'].map((k) => {
+    const a = en?.[k]?.attributes
+    if (!a) return []
+    const frLabels = fr?.[k]?.attributes?.labels ?? []
+    const rows = []
+    a.labels.forEach((label, i) => {
+      const [name, tpl] = label.split('|')
+      if (!tpl || !IS_DAMAGE.test(name) || NOT_DAMAGE.test(name)) return
+      const variants = tpl.split('/').map((v) => parseVariant(v, a.parameters))
+      if (!variants.length || variants.some((v) => !v)) return
+      rows.push({ name: { en: name, fr: (frLabels[i] ?? '').split('|')[0] || name }, variants })
+    })
+    return rows
+  })
+}
 await mkdir(OUT_PROFILES, { recursive: true })
 for (const key of Object.keys(characters)) {
   const name = gdbNames.get(key)
@@ -354,6 +392,10 @@ for (const key of Object.keys(characters)) {
   const enCons = g.constellations(name)
   const profile = {
     talents: ['combat1', 'combat2', 'combat3'].map((k) => tal((t) => t[k]?.name)),
+    scaling: scalingOf(g.talents(name), g.talents(name, { resultLanguage: 'French' })),
+    // Enka's proud-skill group per combat talent: the key of the extra
+    // levels constellations add (proudSkillExtraLevelMap).
+    proud: (enka[key]?.SkillOrder ?? []).map((id) => enka[key]?.ProudMap?.[id] ?? null),
     constellations: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].map((c) => ({
       name: cons((x) => x[c]?.name),
       text: cons((x) => x[c]?.description),
@@ -370,6 +412,21 @@ for (const name of g.weapons('names', { matchCategories: true })) {
   weaponFx[en.id] = { name: { en: en.effectName, fr: fr?.effectName || en.effectName }, text: { en: en.r1.description, fr: fr?.r1?.description || en.r1.description } }
 }
 await writeFile(OUT_WEAPON_FX, JSON.stringify(weaponFx) + '\n')
+// Level 90 (70 for 1-2★) stats of every weapon, for the calculator's weapon
+// swap: base ATK and the secondary stat, as FIGHT_PROP_* with the value the
+// game shows (percent stats in %).
+const WTYPE = { WEAPON_SWORD_ONE_HAND: 'sword', WEAPON_CLAYMORE: 'claymore', WEAPON_POLE: 'polearm', WEAPON_BOW: 'bow', WEAPON_CATALYST: 'catalyst' }
+const weaponStats = {}
+for (const name of g.weapons('names', { matchCategories: true })) {
+  const w = g.weapons(name)
+  if (!w || !weapons[w.id] || !WTYPE[w.weaponType]) continue
+  const st = w.stats(w.rarity <= 2 ? 70 : 90, '+')
+  const sub = w.mainStatType && w.mainStatType !== 'FIGHT_PROP_NONE'
+    ? { prop: w.mainStatType, value: Math.round((w.mainStatType === 'FIGHT_PROP_ELEMENT_MASTERY' ? st.specialized : st.specialized * 100) * 100) / 100 }
+    : null
+  weaponStats[w.id] = { type: WTYPE[w.weaponType], atk: Math.round(st.attack * 100) / 100, ...(sub && { sub }) }
+}
+await writeFile(new URL('../src/data/weapon-stats.json', import.meta.url), JSON.stringify(weaponStats) + '\n')
 console.log(`profiles: ${Object.keys(characters).length} files, weapon effects: ${Object.keys(weaponFx).length}.`)
 
 // Artifact sets: names, set bonuses and the flower icon (circlet for the

@@ -28,6 +28,14 @@ const NAHIDA_ARTIFACTS: Artifact[] = [
   piece(15025, 'circlet', 3, ['CRITICAL', 31.1], [['CRITICAL_HURT', 19.4], ['ELEMENT_MASTERY', 35], ['ATTACK_PERCENT', 4.1], ['HP', 269]]),
 ]
 
+/** Nahida's character-screen stats with that build and Kagura's Verity R1 (calculator demo). */
+const NAHIDA_COMBAT = {
+  stats: { '1': 10360, '4': 907, '7': 630, '2000': 15896, '2001': 1336, '2002': 651, '20': 0.625, '22': 1.908, '23': 1.11, '26': 0, '28': 444, '30': 0, '43': 0.616 },
+  cons: 0,
+  extra: {},
+}
+const KAGURA = { refine: 1, stats: [{ prop: 'FIGHT_PROP_BASE_ATTACK', value: 608 }, { prop: 'FIGHT_PROP_CRITICAL_HURT', value: 66.2 }] }
+
 export const SAMPLE_SHOWCASE: Showcase = {
   uid: SAMPLE_UID,
   nickname: 'Demo',
@@ -37,7 +45,7 @@ export const SAMPLE_SHOWCASE: Showcase = {
     entry(10000026, 90, [10261, 10262, 10265], [9, 9, 5], [13505, 90]), // Xiao, Primordial Jade Winged-Spear
     entry(10000029, 70, [10291, 10292, 10295], [4, 4, 4], [14413, 60]), // Klee, Dodoco Tales
     entry(10000089, 90, [10891, 10892, 10895], [7, 8, 8], [11401, 80]), // Furina, Favonius Sword
-    { ...entry(10000073, 90, [10731, 10732, 10735], [6, 9, 9], [14509, 90]), artifacts: NAHIDA_ARTIFACTS }, // Nahida, Kagura's Verity
+    { ...entry(10000073, 90, [10731, 10732, 10735], [6, 9, 9], [14509, 90]), ...NAHIDA_COMBAT, weapon: { id: 14509, level: 90, ascension: 6, ...KAGURA }, artifacts: NAHIDA_ARTIFACTS }, // Nahida, Kagura's Verity
     entry(10000032, 80, [10321, 10322, 10323], [2, 8, 6], [11405, 70]), // Bennett, Lion's Roar
     entry(10000005, 80, [100545, 10077, 10078], [6, 6, 4], [11509, 80], 506), // Aether, Geo, Mistsplitter Reforged
   ],

@@ -5,13 +5,17 @@ import { loadProfileData, plainText, type ComboStep, type Guide, type Impact, ty
 import { onLinkClick, profilePath } from '../lib/route'
 import { ConstellationSky } from './ConstellationSky'
 import { ArtifactSection } from './Artifacts'
-import type { Artifact, Element } from '../lib/gameData'
+import { DamageCalc } from './DamageCalc'
+import type { Artifact, Combat, Element } from '../lib/gameData'
+
+/** What the damage calculator needs; only for characters with a plan. */
+export type CalcInput = { combat: Combat | undefined; charLevel: number; talents: number[]; weaponId: number | null; weaponType: string }
 
 type Loaded = Awaited<ReturnType<typeof loadProfileData>>
 const uiIcon = (icon: string) => `https://gi.yatta.moe/assets/UI/${icon}.png`
 
 /** Part 2 of the profile: how the character plays, loaded on demand. */
-export function GuideSections({ charKey, element, worn, t }: { charKey: string; element: Element; worn: Artifact[]; t: Dict }) {
+export function GuideSections({ charKey, element, worn, calc, t }: { charKey: string; element: Element; worn: Artifact[]; calc?: CalcInput; t: Dict }) {
   const [data, setData] = useState<{ key: string; value: Loaded } | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -86,6 +90,7 @@ export function GuideSections({ charKey, element, worn, t }: { charKey: string; 
       )}
 
       <ArtifactSection guide={guide} worn={worn} sets={sets} element={element} t={t} />
+      {calc && profile && <DamageCalc {...calc} profile={profile} element={element} worn={worn} t={t} />}
 
       {guide && (
         <p className="guide__sources">

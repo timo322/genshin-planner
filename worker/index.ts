@@ -15,8 +15,15 @@ export type ShowcaseCharacter = {
   id: number
   /** Skill depot: tells a Traveler's element apart. */
   depot: number
-  /** Equipped weapon: item id, level and ascension phase. */
-  weapon?: { id: number; level: number; ascension: number }
+  /** Equipped weapon: item id, level, ascension phase, refinement (1-5), and
+   *  its current stats (prop is FIGHT_PROP_*, value as Enka shows it). */
+  weapon?: { id: number; level: number; ascension: number; refine?: number; stats?: { prop: string; value: number }[] }
+  /** Final stats from the character screen (Enka's fightPropMap), by prop id. */
+  stats?: Record<string, number>
+  /** Constellations unlocked, 0..6. */
+  cons?: number
+  /** Talent levels added by constellations, keyed by proud-skill group. */
+  extra?: Record<string, number>
   level: number
   ascension: number
   /** Talent levels keyed by Enka skill id, before constellation bonuses. */
@@ -40,14 +47,18 @@ type EnkaAvatar = {
   skillDepotId: number
   propMap?: Record<string, { val?: string }>
   skillLevelMap?: Record<string, number>
+  fightPropMap?: Record<string, number>
+  talentIdList?: number[]
+  proudSkillExtraLevelMap?: Record<string, number>
   equipList?: {
     itemId: number
-    weapon?: { level?: number; promoteLevel?: number }
+    weapon?: { level?: number; promoteLevel?: number; affixMap?: Record<string, number> }
     reliquary?: { level?: number }
     flat?: {
       setId?: number; equipType?: string; rankLevel?: number; icon?: string
       reliquaryMainstat?: { mainPropId: string; statValue: number }
       reliquarySubstats?: { appendPropId: string; statValue: number }[]
+      weaponStats?: { appendPropId: string; statValue: number }[]
     }
   }[]
 }
@@ -55,6 +66,12 @@ type EnkaAvatar = {
 // Enka's artifact slots, in the game's order.
 const SLOTS = ['EQUIP_BRACER', 'EQUIP_NECKLACE', 'EQUIP_SHOES', 'EQUIP_RING', 'EQUIP_DRESS'] as const
 const SLOT_NAME = ['flower', 'plume', 'sands', 'goblet', 'circlet'] as const
+
+// The fightPropMap ids the damage calculator reads: base HP/ATK/DEF, totals,
+// crit, energy recharge, healing, mastery and each damage bonus.
+const STAT_IDS = ['1', '4', '7', '2000', '2001', '2002', '20', '22', '23', '26', '28', '30', '40', '41', '42', '43', '44', '45', '46']
+const pickStats = (m: Record<string, number> | undefined) =>
+  m && Object.fromEntries(STAT_IDS.filter((k) => typeof m[k] === 'number').map((k) => [k, Math.round(m[k] * 1e4) / 1e4]))
 
 type EnkaResponse = {
   ttl?: number
@@ -112,7 +129,16 @@ app.get('/api/showcase/:uid', async (c) => {
         level: Number(a.propMap?.['4001']?.val ?? 1),
         ascension: Number(a.propMap?.['1002']?.val ?? 0),
         skills: a.skillLevelMap ?? {},
-        weapon: w && { id: w.itemId, level: w.weapon?.level ?? 1, ascension: w.weapon?.promoteLevel ?? 0 },
+        stats: pickStats(a.fightPropMap),
+        cons: a.talentIdList?.length ?? 0,
+        extra: a.proudSkillExtraLevelMap ?? {},
+        weapon: w && {
+          id: w.itemId,
+          level: w.weapon?.level ?? 1,
+          ascension: w.weapon?.promoteLevel ?? 0,
+          refine: (Object.values(w.weapon?.affixMap ?? {})[0] ?? 0) + 1,
+          stats: (w.flat?.weaponStats ?? []).map((x) => ({ prop: x.appendPropId, value: x.statValue })),
+        },
         artifacts: (a.equipList ?? [])
           .filter((e) => e.reliquary && e.flat?.setId && SLOTS.includes(e.flat.equipType as (typeof SLOTS)[number]))
           .map((e) => {
