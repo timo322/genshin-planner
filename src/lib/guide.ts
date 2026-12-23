@@ -27,6 +27,8 @@ export type Guide = {
   weapons: { id: number; signature?: boolean; impact: Impact; note?: Named; gain?: Gain }[]
   /** Recommended artifacts, best first (empty when the source gives none). */
   artifacts: ArtifactPick[]
+  /** Acceptable main stats per slot, best first (absent: not listed). See scripts/artifact-stats.mjs. */
+  mainStats?: { sands: string[]; goblet: string[]; circlet: string[] }
   sources: { label: string; url: string }[]
 }
 /** Generic 2-piece bonuses a mixed 2 + 2 can come from. `el`: the character's element. */

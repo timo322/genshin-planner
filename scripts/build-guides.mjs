@@ -8,6 +8,7 @@ const data = (await import('../src/data/game-data.json', { with: { type: 'json' 
 const { weapons } = (await import('../src/data/weapons.json', { with: { type: 'json' } })).default
 const artifactSets = (await import('../src/data/artifacts.json', { with: { type: 'json' } })).default
 const { default: artifactBuilds } = await import('./artifact-builds.mjs')
+const { default: artifactStats } = await import('./artifact-stats.mjs')
 const OUT = new URL('../src/data/guides/', import.meta.url)
 const VERSION = '5.7'
 
@@ -78,6 +79,16 @@ const frSetRe = new RegExp(`\\b(?:${frSetNames.map(([en]) => esc(en)).join('|')}
 const frSet = new Map(frSetNames)
 const frenchSets = (text) => text.replace(frSetRe, (m) => frSet.get(m))
 
+// Main stats (scripts/artifact-stats.mjs): 'sands / goblet / circlet'.
+const STATS = new Set(['atk', 'hp', 'def', 'em', 'er', 'el', 'phys', 'crit', 'cr', 'heal'])
+function mainStats(name) {
+  const spec = artifactStats[name]
+  if (!spec) return undefined
+  const slots = spec.split('/').map((x) => x.trim().split('|'))
+  if (slots.length !== 3 || !slots.flat().every((x) => STATS.has(x))) fail(`${name} main stats: "${spec}"`)
+  return { sands: slots[0], goblet: slots[1], circlet: slots[2] }
+}
+
 function artifacts(name) {
   return (artifactBuilds[name] ?? []).map(([spec, impact, note], i) => {
     const where = `${name} artifacts ${i}`
@@ -135,6 +146,7 @@ function build(name, g) {
       return { id, impact, ...(rest.includes('sig') && { signature: true }), ...(note && { note: pair(note, where(wname)) }), ...(gain && { gain: quote(gain) }) }
     }),
     artifacts: artifacts(name),
+    ...(mainStats(name) && { mainStats: mainStats(name) }),
     sources: g.sources ?? sources(name),
   }
   return guide
@@ -165,6 +177,6 @@ for (const f of (await readdir(new URL('./guides/', import.meta.url))).filter((f
     }
   }
 }
-const unknown = Object.keys(artifactBuilds).filter((k) => !seen.has(k))
+const unknown = [...Object.keys(artifactBuilds), ...Object.keys(artifactStats)].filter((k) => !seen.has(k))
 if (unknown.length) fail(`artifact-builds.mjs: no guide for ${unknown.join(', ')}`)
-console.log(`guides: ${n} files, artifact sets for ${Object.keys(artifactBuilds).length} characters.`)
+console.log(`guides: ${n} files, artifact sets for ${Object.keys(artifactBuilds).length}, main stats for ${Object.keys(artifactStats).length} characters.`)

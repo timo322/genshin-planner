@@ -814,12 +814,35 @@ a.member__face:hover span { color: var(--ink); }
 .apick .apick__e2 { color: var(--ink-3); font-size: .85rem; }
 .apick__set { font-weight: 800; color: var(--ink) !important; margin-top: 8px; }
 
+/* Build review (Artifacts.tsx BuildReview): grade, then one line per check. */
+.review { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; padding: 16px 18px; margin-bottom: 12px; border-radius: var(--radius-sm); background: var(--surface); --g: var(--ink-3); }
+.review--S { --g: #f3cf7a; } .review--A { --g: #c3a6ea; } .review--B { --g: #8fd18a; } .review--C { --g: #f2a65e; } .review--D { --g: #ff8a7a; }
+.review__grade { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; box-shadow: inset 0 0 0 3px var(--g), 0 0 24px -6px var(--g); }
+.review__grade b { font-size: 2.2rem; font-weight: 900; line-height: 1; color: var(--g); }
+.review__grade small { margin-top: -14px; font-size: .7rem; font-weight: 700; color: var(--ink-3); }
+.review__lines { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.review__lines > li { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: .9rem; }
+.review__lines > li > span { font-size: .75rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.review__lines > li > span::before { content: '✓'; display: inline-block; width: 16px; color: #8fd18a; }
+.review__lines > li[data-ok='false'] > span::before { content: '!'; color: #f2a65e; }
+.review__lines > li[data-ok='na'] > span::before { content: '–'; color: var(--ink-3); }
+.review__lines p { color: var(--ink-2); }
+.review__mains { display: flex; flex-wrap: wrap; gap: 6px; }
+.review__mains span { padding: 2px 8px; border-radius: 999px; background: var(--surface-2); font-size: .8rem; }
+.review__mains span[data-ok='false'] { color: #f2a65e; box-shadow: inset 0 0 0 1px rgb(242 166 94 / .45); }
+.review__bar { display: block; height: 6px; margin-top: 6px; max-width: 260px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.review__bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f2a65e, #f3cf7a); }
+.relic__main[data-ok='false'] { box-shadow: inset 2px 0 0 #f2a65e; padding-left: 6px; }
+@media (max-width: 560px) {
+  .review { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .review__grade { width: 64px; height: 64px; }
+  .review__grade b { font-size: 1.7rem; }
+  .review__lines > li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
 .worn { margin-bottom: 18px; }
 .worn__sets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; font-size: .9rem; color: var(--ink-2); }
 .worn__set { padding: 4px 10px; border-radius: 999px; background: var(--surface); }
 .worn__set b { color: var(--el); }
-.worn__cv { margin-left: auto; padding: 4px 10px; border-radius: 999px; background: var(--surface); cursor: help; }
-.worn__cv b { color: var(--ink); }
 .worn__grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; list-style: none; padding: 0; margin: 0; }
 .relic { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radius-sm); background: var(--surface); }
 .relic--empty { place-content: center; text-align: center; color: var(--ink-3); font-size: .85rem; min-height: 120px; }
@@ -842,7 +865,6 @@ a.member__face:hover span { color: var(--ink); }
   .apick { grid-template-columns: 64px minmax(0, 1fr); }
   .apick__icons img { width: 44px; height: 44px; }
   .apick__icons img + img { margin-left: -24px; }
-  .worn__cv { margin-left: 0; }
 }
 
 @media (max-width: 640px) {

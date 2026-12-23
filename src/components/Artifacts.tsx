@@ -1,6 +1,7 @@
 import type { Dict } from '../i18n'
 import type { Artifact, Element } from '../lib/gameData'
 import { plainText, type ArtifactPick, type ArtifactSet, type Guide } from '../lib/guide'
+import { activeSets, reviewBuild, type Review, type StatCode } from '../lib/artifactScore'
 
 type Sets = Record<string, ArtifactSet>
 const setIcon = (icon: string) => `https://gi.yatta.moe/assets/UI/reliquary/${icon}.png`
@@ -14,7 +15,7 @@ export function ArtifactSection({ guide, worn, sets, element, t }: {
   return (
     <section className="guide__section">
       <h3>{t.arts.title}</h3>
-      {worn.length > 0 && <Worn worn={worn} sets={sets} t={t} />}
+      {worn.length > 0 && <Worn worn={worn} sets={sets} review={reviewBuild(worn, guide, element)} element={element} t={t} />}
       {picks.length > 0 ? (
         <>
           {worn.length > 0 && <h4 className="arts__sub">{t.arts.recommended}</h4>}
@@ -79,25 +80,19 @@ function statValue(prop: string, v: number, lang: 'fr' | 'en') {
   return lang === 'fr' ? `${n} %` : `${n}%`
 }
 
-/** Crit value of the substats: 2 × CRIT Rate + CRIT DMG, the usual yardstick. */
-const critValue = (a: Artifact) => a.subs.reduce((n, s) =>
-  n + (s.prop === 'FIGHT_PROP_CRITICAL' ? 2 * s.value : s.prop === 'FIGHT_PROP_CRITICAL_HURT' ? s.value : 0), 0)
-
-function Worn({ worn, sets, t }: { worn: Artifact[]; sets: Sets; t: Dict }) {
+function Worn({ worn, sets, review, element, t }: { worn: Artifact[]; sets: Sets; review: Review; element: Element; t: Dict }) {
   const L = t.lang
-  const counts = new Map<number, number>()
-  for (const a of worn) counts.set(a.set, (counts.get(a.set) ?? 0) + 1)
-  const active = [...counts].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1])
-  const cv = worn.reduce((n, a) => n + critValue(a), 0)
+  const active = activeSets(worn)
+  const okSlot = new Map<string, boolean>(review.mains.map((m) => [m.slot, m.ok]))
   const bySlot = new Map(worn.map((a) => [a.slot, a]))
   return (
     <div className="worn">
       <h4 className="arts__sub">{t.arts.worn}</h4>
+      <BuildReview review={review} sets={sets} element={element} t={t} />
       <p className="worn__sets">
         {active.length === 0 ? t.arts.noBonus : active.map(([id, n]) => (
           <span key={id} className="worn__set">{sets[id]?.name[L] ?? '?'} <b>{n >= 4 ? t.arts.pc(4) : t.arts.pc(2)}</b></span>
         ))}
-        <span className="worn__cv" title={t.arts.cvHelp}>{t.arts.cv} <b>{cv.toLocaleString(L, { maximumFractionDigits: 1 })}</b></span>
       </p>
       <ul className="worn__grid">{SLOT_ORDER.map((slot) => {
         const a = bySlot.get(slot)
@@ -108,7 +103,7 @@ function Worn({ worn, sets, t }: { worn: Artifact[]; sets: Sets; t: Dict }) {
               <img src={setIcon(a.icon)} alt="" width={52} height={52} loading="lazy" decoding="async" />
               <div>
                 <small>{t.arts.slots[slot]} · +{a.level}</small>
-                {a.main && <p className="relic__main">{t.arts.stat(a.main.prop)} <b>{statValue(a.main.prop, a.main.value, L)}</b></p>}
+                {a.main && <p className="relic__main" data-ok={okSlot.has(slot) ? String(okSlot.get(slot)) : undefined}>{t.arts.stat(a.main.prop)} <b>{statValue(a.main.prop, a.main.value, L)}</b></p>}
               </div>
             </div>
             <ul className="relic__subs">{a.subs.map((s) => (
@@ -120,6 +115,51 @@ function Worn({ worn, sets, t }: { worn: Artifact[]; sets: Sets; t: Dict }) {
           </li>
         )
       })}</ul>
+    </div>
+  )
+}
+
+const statName = (code: StatCode, element: Element, t: Dict) => code === 'el' ? t.arts.bonusEl(t.element[element]).replace(/ \+.*$/, '') : t.arts.mainStat[code]
+
+/** The verdict on what they wear: grade, set, main stats, CRIT value. */
+function BuildReview({ review, sets, element, t }: { review: Review; sets: Sets; element: Element; t: Dict }) {
+  const L = t.lang
+  const r = review
+  const pickName = (p: ArtifactPick) => p.kind === 'mix'
+    ? t.arts.mixed
+    : p.sets.map((id) => sets[id]?.name[L] ?? '?').join(' + ')
+  return (
+    <div className={`review review--${r.grade}`}>
+      <div className="review__grade" role="img" aria-label={t.arts.gradeLabel(r.grade)}>
+        <b>{r.grade}</b><small>{Math.round(r.score * 100)} / 100</small>
+      </div>
+      <ul className="review__lines">
+        {r.hasList && (
+          <li data-ok={r.set ? 'true' : 'false'}>
+            <span>{t.arts.reviewSet}</span>
+            {r.set
+              ? <p>{pickName(r.set.pick)} · <span className={`tag tag--impact tag--${r.set.pick.impact}`}>{t.arts.impact[r.set.pick.impact]}</span></p>
+              : <p>{t.arts.notListed}</p>}
+          </li>
+        )}
+        {r.mains.length > 0 && (
+          <li data-ok={String(r.mains.every((m) => m.ok))}>
+            <span>{t.arts.reviewMains}</span>
+            <p className="review__mains">{r.mains.map((m) => (
+              <span key={m.slot} data-ok={String(m.ok)}>
+                {t.arts.slots[m.slot]} {m.ok ? '✓' : `→ ${m.want.map((w) => statName(w as StatCode, element, t)).join(t.arts.or)}`}
+              </span>
+            ))}</p>
+          </li>
+        )}
+        <li data-ok={r.critMatters ? String(r.cv >= 120) : 'na'}>
+          <span title={t.arts.cvHelp}>{t.arts.cv}</span>
+          <p>
+            <b>{r.cv.toLocaleString(L, { maximumFractionDigits: 1 })}</b> · {r.critMatters ? t.arts.cvLevel(r.cv) : t.arts.cvSupport}
+            <span className="review__bar" aria-hidden="true" title={t.arts.cvHelp}><i style={{ width: `${Math.min(100, r.cv / 2)}%` }} /></span>
+          </p>
+        </li>
+      </ul>
     </div>
   )
 }

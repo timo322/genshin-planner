@@ -155,6 +155,10 @@ test('a profile recommends artifact sets and shows the ones a showcase character
   await page.goto('/perso/10000073')
   const section = page.locator('.guide__section', { has: page.getByRole('heading', { name: 'Artefacts' }) })
   await expect(section.locator('.relic')).toHaveCount(5)
+  // The review: right set and main stats; the sample's CRIT rolls make it an A.
+  await expect(section.locator('.review__grade b')).toHaveText('A')
+  await expect(section.locator('.review__lines')).toContainText('Souvenir de forêt')
+  await expect(section.locator('.review__mains [data-ok="false"]')).toHaveCount(0)
   await expect(section.locator('.worn__set')).toHaveText(/Souvenir de forêt\s*4 p\./)
   await expect(section.locator('.apick').first()).toContainText('Souvenir de forêt')
   await expect(section.locator('.apick').first()).toContainText('4 pièces')
