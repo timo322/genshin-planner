@@ -152,13 +152,17 @@ function BuildReview({ review, sets, element, t }: { review: Review; sets: Sets;
             ))}</p>
           </li>
         )}
-        <li data-ok={r.critMatters ? String(r.cv >= 120) : 'na'}>
-          <span title={t.arts.cvHelp}>{t.arts.cv}</span>
+        <li data-ok={String(r.rolls >= 22)}>
+          <span title={t.arts.rollsHelp}>{t.arts.subs}</span>
           <p>
-            <b>{r.cv.toLocaleString(L, { maximumFractionDigits: 1 })}</b> · {r.critMatters ? t.arts.cvLevel(r.cv) : t.arts.cvSupport}
-            <span className="review__bar" aria-hidden="true" title={t.arts.cvHelp}><i style={{ width: `${Math.min(100, r.cv / 2)}%` }} /></span>
+            <b>{t.arts.rolls(Math.round(r.rolls))}</b> · {t.arts.rollsLevel(r.rolls)}
+            {r.critMatters && <> · {t.arts.cv} {r.cv.toLocaleString(L, { maximumFractionDigits: 1 })}</>}
+            <span className="review__bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (r.rolls / 36) * 100)}%` }} /></span>
           </p>
         </li>
+        {r.unfinished > 0 && (
+          <li data-ok="false"><span>{t.arts.pieces}</span><p>{t.arts.unfinished(r.unfinished)}</p></li>
+        )}
       </ul>
     </div>
   )

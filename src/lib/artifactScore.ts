@@ -35,8 +35,12 @@ export type Review = {
   /** Sands, goblet and circlet against the recommended main stats (empty: no data). */
   mains: SlotCheck[]
   cv: number
-  /** CRIT value counts only for builds that want CRIT (circlet: CRIT first). */
+  /** CRIT is asked of builds whose circlet is CRIT first. */
   critMatters: boolean
+  /** Substat rolls in stats this character uses (see usefulRolls). */
+  rolls: number
+  /** Pieces missing or below 5 stars +20. */
+  unfinished: number
   /** 0 to 1, from whichever of sets, main stats and CRIT value apply. */
   score: number
   grade: 'S' | 'A' | 'B' | 'C' | 'D'
@@ -65,10 +69,39 @@ function matchSet(pieces: Artifact[], picks: ArtifactPick[]): SetMatch {
   return index < 0 ? null : { index, pick: picks[index] }
 }
 
-const SET_SCORE: Record<Impact, number> = { key: 1, high: 0.85, mid: 0.7, low: 0.55 }
-const GRADES: [number, Review['grade']][] = [[0.9, 'S'], [0.78, 'A'], [0.62, 'B'], [0.45, 'C'], [0, 'D']]
-/** CRIT value that counts as a full score: around 200 is an excellent build. */
-const CV_FULL = 200
+// Strict on purpose: only the recommended best earns full marks.
+const SET_SCORE: Record<Impact, number> = { key: 1, high: 0.72, mid: 0.5, low: 0.3 }
+const SET_NONE = 0.1, SET_OTHER_FOUR = 0.2
+const MAIN_ALT = 0.6
+const GRADES: [number, Review['grade']][] = [[0.93, 'S'], [0.82, 'A'], [0.68, 'B'], [0.5, 'C'], [0, 'D']]
+
+/** Average 5-star roll of each substat: a substat's value / this ≈ how many rolls went in. */
+const ROLL: Record<string, number> = {
+  FIGHT_PROP_CRITICAL: 3.3, FIGHT_PROP_CRITICAL_HURT: 6.6, FIGHT_PROP_ATTACK_PERCENT: 4.96,
+  FIGHT_PROP_HP_PERCENT: 4.96, FIGHT_PROP_DEFENSE_PERCENT: 6.2, FIGHT_PROP_ELEMENT_MASTERY: 19.8,
+  FIGHT_PROP_CHARGE_EFFICIENCY: 5.51,
+}
+const SUB_FOR: Partial<Record<StatCode, string[]>> = {
+  atk: ['FIGHT_PROP_ATTACK_PERCENT'], hp: ['FIGHT_PROP_HP_PERCENT'], def: ['FIGHT_PROP_DEFENSE_PERCENT'],
+  em: ['FIGHT_PROP_ELEMENT_MASTERY'], er: ['FIGHT_PROP_CHARGE_EFFICIENCY'],
+  crit: ['FIGHT_PROP_CRITICAL', 'FIGHT_PROP_CRITICAL_HURT'], cr: ['FIGHT_PROP_CRITICAL'],
+}
+/** Useful rolls for full marks, and the floor below which they count for nothing. */
+const ROLLS_FULL = 36, ROLLS_FLOOR = 10
+
+/**
+ * Substat rolls that help this character: CRIT (for builds that want it) and
+ * every stat named in their recommended main stats; Energy Recharge always
+ * half. Flat HP, ATK and DEF never count.
+ */
+export function usefulRolls(pieces: Artifact[], mainStats: MainStats | undefined, critMatters: boolean): number {
+  const codes = mainStats ? new Set(Object.values(mainStats).flat() as StatCode[]) : new Set<StatCode>(['atk', 'em', 'crit'])
+  const weight = new Map<string, number>()
+  for (const c of codes) for (const p of SUB_FOR[c] ?? []) weight.set(p, 1)
+  if (critMatters) for (const p of SUB_FOR.crit!) weight.set(p, 1)
+  if (!weight.has('FIGHT_PROP_CHARGE_EFFICIENCY')) weight.set('FIGHT_PROP_CHARGE_EFFICIENCY', 0.5)
+  return pieces.reduce((n, a) => n + a.subs.reduce((m, s) => m + (s.value / (ROLL[s.prop] ?? Infinity)) * (weight.get(s.prop) ?? 0), 0), 0)
+}
 
 export function reviewBuild(pieces: Artifact[], guide: Guide | null, element: Element): Review {
   const picks = guide?.artifacts ?? []
@@ -83,15 +116,19 @@ export function reviewBuild(pieces: Artifact[], guide: Guide | null, element: El
     })
     : []
   const cv = critValue(pieces)
-
-  // A support or healer (circlet not CRIT first) is not judged on CRIT rolls;
-  // with no main-stat data, CRIT counts.
+  // A support or healer (circlet not CRIT first) is not asked for CRIT rolls.
   const critMatters = !guide?.mainStats || ['crit', 'cr'].includes(guide.mainStats.circlet[0])
-  // Each known part counts; an unknown one (no set list, no main-stat data) is left out.
-  const parts: [number, number][] = critMatters ? [[Math.min(1, cv / CV_FULL), 0.3]] : []
-  if (picks.length) parts.push([set ? SET_SCORE[set.pick.impact] : activeSets(pieces).some(([, n]) => n >= 4) ? 0.35 : 0.2, 0.35])
-  if (mains.length) parts.push([mains.reduce((n, m) => n + (m.best ? 1 : m.ok ? 0.85 : 0), 0) / mains.length, 0.35])
+  const rolls = usefulRolls(pieces, guide?.mainStats, critMatters)
+
+  const parts: [number, number][] = [[Math.max(0, Math.min(1, (rolls - ROLLS_FLOOR) / (ROLLS_FULL - ROLLS_FLOOR))), 0.35]]
+  if (picks.length) parts.push([set ? SET_SCORE[set.pick.impact] : activeSets(pieces).some(([, n]) => n >= 4) ? SET_OTHER_FOUR : SET_NONE, 0.3])
+  if (mains.length) parts.push([mains.reduce((n, m) => n + (m.best ? 1 : m.ok ? MAIN_ALT : 0), 0) / mains.length, 0.35])
   const weight = parts.reduce((n, [, w]) => n + w, 0)
-  const score = weight ? parts.reduce((n, [v, w]) => n + v * w, 0) / weight : Math.min(1, cv / CV_FULL)
-  return { set, hasList: picks.length > 0, mains, cv, critMatters, score, grade: GRADES.find(([min]) => score >= min)![1] }
+  // Each missing piece, or one below 5 stars +20, costs 8 %.
+  const unfinished = 5 - pieces.filter((a) => a.rarity >= 5 && a.level >= 20).length
+  const score = (parts.reduce((n, [v, w]) => n + v * w, 0) / weight) * 0.92 ** unfinished
+  return {
+    set, hasList: picks.length > 0, mains, cv, critMatters, rolls, unfinished, score,
+    grade: GRADES.find(([min]) => score >= min)![1],
+  }
 }
