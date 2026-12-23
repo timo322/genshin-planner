@@ -792,6 +792,59 @@ a.member__face:hover span { color: var(--ink); }
 .gweapon img.r3 { background: linear-gradient(160deg, #3c5c8f, #6d93c9); }
 .gweapon__stars { color: #f3cf7a; font-size: .8rem; }
 
+/* Artifacts (Artifacts.tsx): recommended sets in the weapons' list style,
+   then the five pieces a showcase character wears. */
+.arts__sub { margin: 4px 0 10px; font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.apicks { display: grid; gap: 10px; list-style: none; padding: 0; margin: 0 0 6px; }
+.apick { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; padding: 14px 16px; border-radius: var(--radius-sm); background: var(--surface); }
+.apick--key { background: linear-gradient(100deg, rgb(243 207 122 / .1), var(--surface) 45%); box-shadow: inset 0 0 0 1px rgb(243 207 122 / .25); }
+.apick__icons { display: flex; align-items: center; }
+.apick__icons img { width: 56px; height: 56px; border-radius: 12px; background: var(--surface-2); }
+.apick__icons img + img { margin-left: -16px; box-shadow: -4px 0 0 var(--surface); }
+.apick__icons img.r5 { background: linear-gradient(160deg, #8a5a2b, #c99a4e); }
+.apick__icons img.r4 { background: linear-gradient(160deg, #5b4592, #9474d1); }
+.apick__icons img.r3 { background: linear-gradient(160deg, #3c5c8f, #6d93c9); }
+.apick__mix {
+  display: grid; place-items: center; width: 56px; height: 56px; border-radius: 12px;
+  background: var(--surface-2); font-weight: 900; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line);
+}
+.apick__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
+.apick__pcs { font-size: .72rem; font-weight: 900; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); }
+.apick p { color: var(--ink-2); line-height: 1.5; font-size: .92rem; }
+.apick .apick__e2 { color: var(--ink-3); font-size: .85rem; }
+.apick__set { font-weight: 800; color: var(--ink) !important; margin-top: 8px; }
+
+.worn { margin-bottom: 18px; }
+.worn__sets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; font-size: .9rem; color: var(--ink-2); }
+.worn__set { padding: 4px 10px; border-radius: 999px; background: var(--surface); }
+.worn__set b { color: var(--el); }
+.worn__cv { margin-left: auto; padding: 4px 10px; border-radius: 999px; background: var(--surface); cursor: help; }
+.worn__cv b { color: var(--ink); }
+.worn__grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; list-style: none; padding: 0; margin: 0; }
+.relic { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radius-sm); background: var(--surface); }
+.relic--empty { place-content: center; text-align: center; color: var(--ink-3); font-size: .85rem; min-height: 120px; }
+.relic__top { display: flex; gap: 10px; align-items: center; }
+.relic__top img { flex: none; width: 52px; height: 52px; border-radius: 10px; }
+.relic.r5 .relic__top img { background: linear-gradient(160deg, #8a5a2b, #c99a4e); }
+.relic.r4 .relic__top img { background: linear-gradient(160deg, #5b4592, #9474d1); }
+.relic__top small { display: block; font-size: .72rem; font-weight: 700; color: var(--ink-3); }
+.relic__main { font-size: .82rem; color: var(--ink-2); line-height: 1.25; }
+.relic__main b { display: block; font-size: 1.05rem; color: var(--ink); }
+.relic__subs { display: grid; gap: 3px; list-style: none; padding: 0; margin: 0; font-size: .8rem; color: var(--ink-2); }
+.relic__subs li { display: flex; justify-content: space-between; gap: 6px; }
+.relic__subs b { white-space: nowrap; }
+.relic__subs span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.relic__subs li[data-crit] { color: var(--ink); }
+.relic__subs li[data-crit] b { color: #f3cf7a; }
+.relic__set { margin-top: auto; font-size: .72rem; color: var(--ink-3); line-height: 1.3; }
+@media (max-width: 900px) { .worn__grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); } }
+@media (max-width: 560px) {
+  .apick { grid-template-columns: 64px minmax(0, 1fr); }
+  .apick__icons img { width: 44px; height: 44px; }
+  .apick__icons img + img { margin-left: -24px; }
+  .worn__cv { margin-left: 0; }
+}
+
 @media (max-width: 640px) {
   .combo__step { min-width: calc(50% - 5px); max-width: none; flex: 1; }
   .combo__step:nth-child(odd)::before { display: none; }

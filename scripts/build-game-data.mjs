@@ -371,3 +371,25 @@ for (const name of g.weapons('names', { matchCategories: true })) {
 }
 await writeFile(OUT_WEAPON_FX, JSON.stringify(weaponFx) + '\n')
 console.log(`profiles: ${Object.keys(characters).length} files, weapon effects: ${Object.keys(weaponFx).length}.`)
+
+// Artifact sets: names, set bonuses and the flower icon (circlet for the
+// one-piece "Prayers" sets), for the guides' recommended sets and the
+// artifacts a showcased character wears. Lazily loaded.
+const OUT_ARTIFACTS = new URL('../src/data/artifacts.json', import.meta.url)
+const artifactSets = {}
+for (const name of g.artifacts('names', { matchCategories: true })) {
+  const en = g.artifacts(name), fr = g.artifacts(name, { resultLanguage: 'French' }) ?? en
+  const icon = en.images?.filename_flower ?? en.images?.filename_circlet
+  if (!icon) fail(`${name}: artifact set without icon`)
+  const fx = (k) => (en[k] ? { en: en[k], fr: fr[k] || en[k] } : undefined)
+  artifactSets[en.id] = {
+    name: { en: en.name, fr: fr.name || en.name },
+    rarity: Math.max(...en.rarityList),
+    icon,
+    ...(fx('effect1Pc') && { e1: fx('effect1Pc') }),
+    ...(fx('effect2Pc') && { e2: fx('effect2Pc') }),
+    ...(fx('effect4Pc') && { e4: fx('effect4Pc') }),
+  }
+}
+await writeFile(OUT_ARTIFACTS, JSON.stringify(artifactSets) + '\n')
+console.log(`artifacts: ${Object.keys(artifactSets).length} sets.`)

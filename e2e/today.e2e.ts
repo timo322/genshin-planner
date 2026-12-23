@@ -149,3 +149,13 @@ test('the roster marquee shows four rows and opens a profile', async ({ page }) 
   await expect(page).toHaveURL(/\/perso\/\d+/)
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
 })
+
+test('a profile recommends artifact sets and shows the ones a showcase character wears', async ({ page }) => {
+  await openSample(page)
+  await page.goto('/perso/10000073')
+  const section = page.locator('.guide__section', { has: page.getByRole('heading', { name: 'Artefacts' }) })
+  await expect(section.locator('.relic')).toHaveCount(5)
+  await expect(section.locator('.worn__set')).toHaveText(/Souvenir de forêt\s*4 p\./)
+  await expect(section.locator('.apick').first()).toContainText('Souvenir de forêt')
+  await expect(section.locator('.apick').first()).toContainText('4 pièces')
+})

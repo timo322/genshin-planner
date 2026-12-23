@@ -13,6 +13,21 @@ const entry = (id: number, level: number, skillIds: number[], talents: number[],
   skills: Object.fromEntries(skillIds.map((s, i) => [s, talents[i]])),
 })
 
+type Artifact = NonNullable<Showcase['characters'][number]['artifacts']>[number]
+const piece = (set: number, slot: Artifact['slot'], icon: number, main: [string, number], subs: [string, number][]): Artifact => ({
+  set, slot, rarity: 5, level: 20, icon: `UI_RelicIcon_${set}_${icon}`,
+  main: { prop: `FIGHT_PROP_${main[0]}`, value: main[1] },
+  subs: subs.map(([p, v]) => ({ prop: `FIGHT_PROP_${p}`, value: v })),
+})
+/** Nahida in 4pc Deepwood Memories, a typical EM build. */
+const NAHIDA_ARTIFACTS: Artifact[] = [
+  piece(15025, 'flower', 4, ['HP', 4780], [['ELEMENT_MASTERY', 40], ['CRITICAL', 7.0], ['CRITICAL_HURT', 13.2], ['ATTACK_PERCENT', 5.3]]),
+  piece(15025, 'plume', 2, ['ATTACK', 311], [['CRITICAL', 9.7], ['ELEMENT_MASTERY', 23], ['CHARGE_EFFICIENCY', 11.0], ['CRITICAL_HURT', 7.8]]),
+  piece(15025, 'sands', 5, ['ELEMENT_MASTERY', 187], [['CRITICAL_HURT', 20.2], ['CRITICAL', 3.5], ['ATTACK', 33], ['HP_PERCENT', 4.7]]),
+  piece(15025, 'goblet', 1, ['GRASS_ADD_HURT', 46.6], [['ELEMENT_MASTERY', 44], ['CRITICAL', 6.2], ['DEFENSE', 21], ['CRITICAL_HURT', 14.0]]),
+  piece(15025, 'circlet', 3, ['CRITICAL', 31.1], [['CRITICAL_HURT', 19.4], ['ELEMENT_MASTERY', 35], ['ATTACK_PERCENT', 4.1], ['HP', 269]]),
+]
+
 export const SAMPLE_SHOWCASE: Showcase = {
   uid: SAMPLE_UID,
   nickname: 'Demo',
@@ -22,7 +37,7 @@ export const SAMPLE_SHOWCASE: Showcase = {
     entry(10000026, 90, [10261, 10262, 10265], [9, 9, 5], [13505, 90]), // Xiao, Primordial Jade Winged-Spear
     entry(10000029, 70, [10291, 10292, 10295], [4, 4, 4], [14413, 60]), // Klee, Dodoco Tales
     entry(10000089, 90, [10891, 10892, 10895], [7, 8, 8], [11401, 80]), // Furina, Favonius Sword
-    entry(10000073, 90, [10731, 10732, 10735], [6, 9, 9], [14509, 90]), // Nahida, Kagura's Verity
+    { ...entry(10000073, 90, [10731, 10732, 10735], [6, 9, 9], [14509, 90]), artifacts: NAHIDA_ARTIFACTS }, // Nahida, Kagura's Verity
     entry(10000032, 80, [10321, 10322, 10323], [2, 8, 6], [11405, 70]), // Bennett, Lion's Roar
     entry(10000005, 80, [100545, 10077, 10078], [6, 6, 4], [11509, 80], 506), // Aether, Geo, Mistsplitter Reforged
   ],

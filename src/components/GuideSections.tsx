@@ -4,12 +4,14 @@ import { characterSummary, weaponSummary } from '../lib/gameData'
 import { loadProfileData, plainText, type ComboStep, type Guide, type Impact, type ProfileData } from '../lib/guide'
 import { onLinkClick, profilePath } from '../lib/route'
 import { ConstellationSky } from './ConstellationSky'
+import { ArtifactSection } from './Artifacts'
+import type { Artifact, Element } from '../lib/gameData'
 
 type Loaded = Awaited<ReturnType<typeof loadProfileData>>
 const uiIcon = (icon: string) => `https://gi.yatta.moe/assets/UI/${icon}.png`
 
 /** Part 2 of the profile: how the character plays, loaded on demand. */
-export function GuideSections({ charKey, t }: { charKey: string; t: Dict }) {
+export function GuideSections({ charKey, element, worn, t }: { charKey: string; element: Element; worn: Artifact[]; t: Dict }) {
   const [data, setData] = useState<{ key: string; value: Loaded } | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -30,7 +32,7 @@ export function GuideSections({ charKey, t }: { charKey: string; t: Dict }) {
     )
   }
   if (!data || data.key !== charKey) return <p className="guide__loading" aria-busy="true">{t.guide.loading}</p>
-  const { profile, guide, effects } = data.value
+  const { profile, guide, effects, sets } = data.value
   const L = t.lang
   return (
     <div className="guide">
@@ -82,6 +84,8 @@ export function GuideSections({ charKey, t }: { charKey: string; t: Dict }) {
           })}</ul>
         </Section>
       )}
+
+      <ArtifactSection guide={guide} worn={worn} sets={sets} element={element} t={t} />
 
       {guide && (
         <p className="guide__sources">

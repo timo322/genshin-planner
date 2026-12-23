@@ -169,6 +169,7 @@ export type Character = {
   iconUrl: string
   /** Equipped weapon, when the showcase sends it and the data knows it. */
   weapon: Weapon | null
+  artifacts: Artifact[]
 }
 
 /** One showcase entry as returned by the /api/showcase proxy. */
@@ -181,6 +182,19 @@ export type ShowcaseCharacter = {
   skills: Record<string, number>
   /** Equipped weapon (absent in showcases cached before weapons were supported). */
   weapon?: { id: number; level: number; ascension: number }
+  /** Equipped artifacts (absent in showcases cached before they were supported). */
+  artifacts?: Artifact[]
+}
+
+/** One equipped artifact, as the proxy sends it. `prop` is Enka's FIGHT_PROP_* name. */
+export type Artifact = {
+  set: number
+  slot: 'flower' | 'plume' | 'sands' | 'goblet' | 'circlet'
+  rarity: number
+  level: number
+  icon: string
+  main: { prop: string; value: number } | null
+  subs: { prop: string; value: number }[]
 }
 
 export type Weapon = {
@@ -237,5 +251,6 @@ export function toCharacter(entry: ShowcaseCharacter): Character | null {
     talents: levels as [number, number, number],
     iconUrl: iconUrl(info.icon),
     weapon: toWeapon(entry.weapon),
+    artifacts: entry.artifacts ?? [],
   }
 }

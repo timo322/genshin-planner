@@ -6,6 +6,8 @@ import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 
 const data = (await import('../src/data/game-data.json', { with: { type: 'json' } })).default
 const { weapons } = (await import('../src/data/weapons.json', { with: { type: 'json' } })).default
+const artifactSets = (await import('../src/data/artifacts.json', { with: { type: 'json' } })).default
+const { default: artifactBuilds } = await import('./artifact-builds.mjs')
 const OUT = new URL('../src/data/guides/', import.meta.url)
 const VERSION = '5.7'
 
@@ -52,6 +54,51 @@ function step(s, where) {
 }
 const IMPACT = new Set(['low', 'mid', 'high', 'key'])
 
+// Artifact entries (scripts/artifact-builds.mjs): '4pc', 'A + B' or 'mix: …'.
+const setIds = new Map(Object.entries(artifactSets).map(([id, a]) => [a.name.en, Number(id)]))
+const BONUS = new Set(['atk', 'em', 'er', 'hp', 'def', 'heal', 'el', 'phys', 'burst'])
+// Set names in French notes are written in English (short forms too) and
+// replaced here by the game's French name, so a note never mixes languages.
+const SHORT = {
+  'Deepwood': 'Deepwood Memories', 'Noblesse': 'Noblesse Oblige', 'VV': 'Viridescent Venerer', 'TotM': 'Tenacity of the Millelith',
+  'Millelith': 'Tenacity of the Millelith', 'Gilded': 'Gilded Dreams', 'GD': 'Gilded Dreams', 'Emblem': 'Emblem of Severed Fate',
+  'Shimenawa': "Shimenawa's Reminiscence", 'Petra': 'Archaic Petra', 'Husk': 'Husk of Opulent Dreams', 'Clam': 'Ocean-Hued Clam',
+  'Rising Winds': 'A Day Carved From Rising Winds', 'Marechaussee': 'Marechaussee Hunter', 'Codex': 'Obsidian Codex',
+  'Galleries': 'Finale of the Deep Galleries', 'Furnace': 'Heart of the Furnace', 'Celestial': 'Celestial Gift',
+  'Aubade': 'Aubade of Morningstar and Moon', 'SMS': "Silken Moon's Serenade", 'Silken': "Silken Moon's Serenade",
+  'NotSU': "Night of the Sky's Unveiling", 'Glad': "Gladiator's Finale", 'Troupe': 'Golden Troupe', 'Crimson': 'Crimson Witch of Flames',
+  'Blizzard': 'Blizzard Strayer', 'Scroll': 'Scroll of the Hero of Cinder City', 'Instructor': 'Instructor', 'Exile': 'The Exile',
+}
+const frSetNames = [
+  ...Object.values(artifactSets).map((a) => [a.name.en, a.name.fr]),
+  ...Object.entries(SHORT).map(([short, full]) => [short, artifactSets[setIds.get(full)]?.name.fr ?? full]),
+].sort((a, b) => b[0].length - a[0].length) // longest first: "Rising Winds" before "Winds"
+const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const frSetRe = new RegExp(`\\b(?:${frSetNames.map(([en]) => esc(en)).join('|')})\\b`, 'g')
+const frSet = new Map(frSetNames)
+const frenchSets = (text) => text.replace(frSetRe, (m) => frSet.get(m))
+
+function artifacts(name) {
+  return (artifactBuilds[name] ?? []).map(([spec, impact, note], i) => {
+    const where = `${name} artifacts ${i}`
+    if (!IMPACT.has(impact)) fail(`${where}: impact`)
+    const id = (n) => setIds.get(n) ?? fail(`${where}: unknown artifact set "${n}"`)
+    let entry
+    if (spec.startsWith('mix:')) {
+      const bonus = spec.slice(4).trim().split(/\s+/)
+      if (!bonus.every((b) => BONUS.has(b))) fail(`${where}: bonus is one of ${[...BONUS]}`)
+      entry = { kind: 'mix', bonus }
+    } else if (spec.includes(' + ')) {
+      entry = { kind: '2+2', sets: spec.split(' + ').map(id) }
+    } else {
+      entry = { kind: '4', sets: [id(spec)] }
+      if (!artifactSets[entry.sets[0]].e4) fail(`${where}: "${spec}" has no 4-piece bonus`)
+    }
+    const n = note && pair(note, where)
+    return { ...entry, impact, ...(n && { note: { ...n, fr: frenchSets(n.fr) } }) }
+  })
+}
+
 function build(name, g) {
   const where = (s) => `${name} ${s}`
   // cons may be left out until the impacts are known: the page then shows the game text.
@@ -87,6 +134,7 @@ function build(name, g) {
       const gain = rest.find((r) => r && typeof r === 'object' && !Array.isArray(r))?.gain
       return { id, impact, ...(rest.includes('sig') && { signature: true }), ...(note && { note: pair(note, where(wname)) }), ...(gain && { gain: quote(gain) }) }
     }),
+    artifacts: artifacts(name),
     sources: g.sources ?? sources(name),
   }
   return guide
@@ -117,4 +165,6 @@ for (const f of (await readdir(new URL('./guides/', import.meta.url))).filter((f
     }
   }
 }
-console.log(`guides: ${n} files.`)
+const unknown = Object.keys(artifactBuilds).filter((k) => !seen.has(k))
+if (unknown.length) fail(`artifact-builds.mjs: no guide for ${unknown.join(', ')}`)
+console.log(`guides: ${n} files, artifact sets for ${Object.keys(artifactBuilds).length} characters.`)

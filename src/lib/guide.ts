@@ -25,8 +25,19 @@ export type Guide = {
   combo: { steps: ComboStep[]; note: Named }
   constellations: { c: 1 | 2 | 3 | 4 | 5 | 6; impact: Impact; note?: Named; gain?: Gain }[]
   weapons: { id: number; signature?: boolean; impact: Impact; note?: Named; gain?: Gain }[]
+  /** Recommended artifacts, best first (empty when the source gives none). */
+  artifacts: ArtifactPick[]
   sources: { label: string; url: string }[]
 }
+/** Generic 2-piece bonuses a mixed 2 + 2 can come from. `el`: the character's element. */
+export type Bonus = 'atk' | 'em' | 'er' | 'hp' | 'def' | 'heal' | 'el' | 'phys' | 'burst'
+export type ArtifactPick = (
+  | { kind: '4'; sets: [number] }
+  | { kind: '2+2'; sets: [number, number] }
+  | { kind: 'mix'; bonus: Bonus[] }
+) & { impact: Impact; note?: Named }
+export type ArtifactSet = { name: Named; rarity: number; icon: string; e1?: Named; e2?: Named; e4?: Named }
+
 /** A figure quoted from a source, never computed here. */
 export type Gain = { value: string; source: number }
 
@@ -39,16 +50,19 @@ const guides = import.meta.glob<Guide>('../data/guides/*.json', { import: 'defau
 const profiles = import.meta.glob<ProfileData>('../data/profiles/*.json', { import: 'default' })
 const weaponFx = () => import('../data/weapon-effects.json').then((m) => m.default as Record<string, { name: Named; text: Named }>)
 
+const artifactSets = () => import('../data/artifacts.json').then((m) => m.default as Record<string, ArtifactSet>)
+
 const file = (dir: string, key: string) => `../data/${dir}/${key}.json`
 
 export async function loadProfileData(key: string) {
-  const [profile, guide, effects] = await Promise.all([
+  const [profile, guide, effects, sets] = await Promise.all([
     profiles[file('profiles', key)]?.() ?? null,
     guides[file('guides', key)]?.() ?? null,
     weaponFx(),
+    artifactSets(),
     weaponsReady,
   ])
-  return { profile, guide, effects }
+  return { profile, guide, effects, sets }
 }
 
 export const hasGuide = (key: string) => file('guides', key) in guides

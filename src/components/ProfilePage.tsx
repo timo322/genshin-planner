@@ -26,7 +26,7 @@ export function ProfilePage({ charKey, plan, t }: Props) {
   // Any character has a profile; the plan part only exists for showcase ones.
   const c = plan?.character ?? (() => {
     const s = characterSummary(charKey)
-    return s && { ...s, key: charKey, level: 0, talents: [] as number[], weapon: null }
+    return s && { ...s, key: charKey, level: 0, talents: [] as number[], weapon: null, artifacts: [] }
   })()
   const profile = c ? profileOf(c.key) : null
   const name = c?.name[t.lang]
@@ -108,7 +108,7 @@ export function ProfilePage({ charKey, plan, t }: Props) {
           </>) : <p className="profile__note">{t.profile.notFound}</p>}
         </div>
       </div>
-      <GuideSections charKey={c.key} t={t} />
+      <GuideSections charKey={c.key} element={c.element} worn={c.artifacts} t={t} />
     </article>
   )
 }

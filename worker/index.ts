@@ -21,6 +21,12 @@ export type ShowcaseCharacter = {
   ascension: number
   /** Talent levels keyed by Enka skill id, before constellation bonuses. */
   skills: Record<string, number>
+  /** Equipped artifacts, flower to circlet; prop is Enka's FIGHT_PROP_* name. */
+  artifacts: {
+    set: number; slot: string; rarity: number; level: number; icon: string
+    main: { prop: string; value: number } | null
+    subs: { prop: string; value: number }[]
+  }[]
 }
 
 export type ShowcaseResponse = {
@@ -34,8 +40,21 @@ type EnkaAvatar = {
   skillDepotId: number
   propMap?: Record<string, { val?: string }>
   skillLevelMap?: Record<string, number>
-  equipList?: { itemId: number; weapon?: { level?: number; promoteLevel?: number } }[]
+  equipList?: {
+    itemId: number
+    weapon?: { level?: number; promoteLevel?: number }
+    reliquary?: { level?: number }
+    flat?: {
+      setId?: number; equipType?: string; rankLevel?: number; icon?: string
+      reliquaryMainstat?: { mainPropId: string; statValue: number }
+      reliquarySubstats?: { appendPropId: string; statValue: number }[]
+    }
+  }[]
 }
+
+// Enka's artifact slots, in the game's order.
+const SLOTS = ['EQUIP_BRACER', 'EQUIP_NECKLACE', 'EQUIP_SHOES', 'EQUIP_RING', 'EQUIP_DRESS'] as const
+const SLOT_NAME = ['flower', 'plume', 'sands', 'goblet', 'circlet'] as const
 
 type EnkaResponse = {
   ttl?: number
@@ -94,6 +113,22 @@ app.get('/api/showcase/:uid', async (c) => {
         ascension: Number(a.propMap?.['1002']?.val ?? 0),
         skills: a.skillLevelMap ?? {},
         weapon: w && { id: w.itemId, level: w.weapon?.level ?? 1, ascension: w.weapon?.promoteLevel ?? 0 },
+        artifacts: (a.equipList ?? [])
+          .filter((e) => e.reliquary && e.flat?.setId && SLOTS.includes(e.flat.equipType as (typeof SLOTS)[number]))
+          .map((e) => {
+            const f = e.flat!
+            return {
+              set: f.setId!,
+              slot: SLOT_NAME[SLOTS.indexOf(f.equipType as (typeof SLOTS)[number])],
+              rarity: f.rankLevel ?? 5,
+              // Enka counts levels from 1; the game shows +0 to +20.
+              level: Math.max(0, (e.reliquary!.level ?? 1) - 1),
+              icon: f.icon ?? '',
+              main: f.reliquaryMainstat ? { prop: f.reliquaryMainstat.mainPropId, value: f.reliquaryMainstat.statValue } : null,
+              subs: (f.reliquarySubstats ?? []).map((x) => ({ prop: x.appendPropId, value: x.statValue })),
+            }
+          })
+          .sort((x, y) => SLOT_NAME.indexOf(x.slot) - SLOT_NAME.indexOf(y.slot)),
       }
     }),
   }

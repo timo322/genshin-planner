@@ -6,6 +6,27 @@ export type Lang = 'fr' | 'en'
 export type ShowcaseError =
   | 'invalid_uid' | 'not_found' | 'empty_showcase' | 'maintenance' | 'rate_limited' | 'upstream' | 'network'
 
+const FR_STATS: Record<string, string> = {
+      FIGHT_PROP_HP: 'PV', FIGHT_PROP_HP_PERCENT: 'PV', FIGHT_PROP_ATTACK: 'ATQ', FIGHT_PROP_ATTACK_PERCENT: 'ATQ',
+      FIGHT_PROP_DEFENSE: 'DÉF', FIGHT_PROP_DEFENSE_PERCENT: 'DÉF', FIGHT_PROP_ELEMENT_MASTERY: 'Maîtrise élémentaire',
+      FIGHT_PROP_CHARGE_EFFICIENCY: 'Recharge d’énergie', FIGHT_PROP_CRITICAL: 'Taux CRIT', FIGHT_PROP_CRITICAL_HURT: 'DGT CRIT',
+      FIGHT_PROP_HEAL_ADD: 'Bonus de soins', FIGHT_PROP_PHYSICAL_ADD_HURT: 'Bonus de DGT physiques',
+      FIGHT_PROP_FIRE_ADD_HURT: 'Bonus de DGT Pyro', FIGHT_PROP_WATER_ADD_HURT: 'Bonus de DGT Hydro',
+      FIGHT_PROP_WIND_ADD_HURT: 'Bonus de DGT Anemo', FIGHT_PROP_ELEC_ADD_HURT: 'Bonus de DGT Électro',
+      FIGHT_PROP_GRASS_ADD_HURT: 'Bonus de DGT Dendro', FIGHT_PROP_ICE_ADD_HURT: 'Bonus de DGT Cryo',
+      FIGHT_PROP_ROCK_ADD_HURT: 'Bonus de DGT Geo',
+    }
+const EN_STATS: Record<string, string> = {
+      FIGHT_PROP_HP: 'HP', FIGHT_PROP_HP_PERCENT: 'HP', FIGHT_PROP_ATTACK: 'ATK', FIGHT_PROP_ATTACK_PERCENT: 'ATK',
+      FIGHT_PROP_DEFENSE: 'DEF', FIGHT_PROP_DEFENSE_PERCENT: 'DEF', FIGHT_PROP_ELEMENT_MASTERY: 'Elemental Mastery',
+      FIGHT_PROP_CHARGE_EFFICIENCY: 'Energy Recharge', FIGHT_PROP_CRITICAL: 'CRIT Rate', FIGHT_PROP_CRITICAL_HURT: 'CRIT DMG',
+      FIGHT_PROP_HEAL_ADD: 'Healing Bonus', FIGHT_PROP_PHYSICAL_ADD_HURT: 'Physical DMG Bonus',
+      FIGHT_PROP_FIRE_ADD_HURT: 'Pyro DMG Bonus', FIGHT_PROP_WATER_ADD_HURT: 'Hydro DMG Bonus',
+      FIGHT_PROP_WIND_ADD_HURT: 'Anemo DMG Bonus', FIGHT_PROP_ELEC_ADD_HURT: 'Electro DMG Bonus',
+      FIGHT_PROP_GRASS_ADD_HURT: 'Dendro DMG Bonus', FIGHT_PROP_ICE_ADD_HURT: 'Cryo DMG Bonus',
+      FIGHT_PROP_ROCK_ADD_HURT: 'Geo DMG Bonus',
+    }
+
 const fr = {
   lang: 'fr' as Lang,
   appName: 'Teyvat',
@@ -184,6 +205,26 @@ const fr = {
       E: 'Compétence', 'hold-E': 'Compétence maintenue', Q: 'Déchaînement', N: 'Attaque normale', CA: 'Attaque chargée',
       plunge: 'Attaque plongeante', jump: 'Saut', dash: 'Sprint', swap: 'Changer de perso', wait: 'Attendre',
     } as Record<'E' | 'hold-E' | 'Q' | 'N' | 'CA' | 'plunge' | 'jump' | 'dash' | 'swap' | 'wait', string>,
+  },
+  arts: {
+    title: 'Artefacts',
+    recommended: 'Sets conseillés',
+    worn: 'Portés dans ta vitrine',
+    none: 'Sets conseillés pas encore renseignés pour ce perso.',
+    four: '4 pièces',
+    twoTwo: '2 + 2 pièces',
+    pc: (n: number) => `${n} p.`,
+    noBonus: 'Aucun bonus de set actif',
+    cv: 'Valeur CRIT',
+    cvHelp: '2 × Taux CRIT + DGT CRIT des sous-stats : 200 et plus, c’est excellent.',
+    impact: { key: 'Le meilleur', high: 'Très bon', mid: 'Correct', low: 'En attendant' } as Record<'low' | 'mid' | 'high' | 'key', string>,
+    bonus: {
+      atk: 'ATQ +18 %', em: 'Maîtrise +80', er: 'Recharge +20 %', hp: 'PV +20 %', def: 'DÉF +30 %',
+      heal: 'Soins +15 %', phys: 'DGT physiques +25 %', burst: 'DGT de déchaînement +20 %', el: '',
+    } as Record<'atk' | 'em' | 'er' | 'hp' | 'def' | 'heal' | 'el' | 'phys' | 'burst', string>,
+    bonusEl: (el: string) => `DGT ${el} +15 %`,
+    slots: { flower: 'Fleur', plume: 'Plume', sands: 'Sablier', goblet: 'Coupe', circlet: 'Diadème' } as Record<'flower' | 'plume' | 'sands' | 'goblet' | 'circlet', string>,
+    stat: (prop: string) => FR_STATS[prop] ?? prop,
   },
   weaponTypes: {
     sword: 'Épée à une main', claymore: 'Épée à deux mains', polearm: 'Arme d’hast', bow: 'Arc', catalyst: 'Catalyseur',
@@ -368,6 +409,26 @@ const en: Dict = {
       E: 'Skill', 'hold-E': 'Held Skill', Q: 'Burst', N: 'Normal attack', CA: 'Charged attack',
       plunge: 'Plunging attack', jump: 'Jump', dash: 'Dash', swap: 'Swap', wait: 'Wait',
     },
+  },
+  arts: {
+    title: 'Artifacts',
+    recommended: 'Recommended sets',
+    worn: 'Worn in your showcase',
+    none: 'No recommended sets listed for this character yet.',
+    four: '4-piece',
+    twoTwo: '2 + 2 pieces',
+    pc: (n) => `${n}pc`,
+    noBonus: 'No set bonus active',
+    cv: 'CRIT value',
+    cvHelp: '2 × CRIT Rate + CRIT DMG from substats: 200 or more is excellent.',
+    impact: { key: 'Best', high: 'Great', mid: 'Fine', low: 'Stopgap' },
+    bonus: {
+      atk: 'ATK +18%', em: 'Mastery +80', er: 'Recharge +20%', hp: 'HP +20%', def: 'DEF +30%',
+      heal: 'Healing +15%', phys: 'Physical DMG +25%', burst: 'Burst DMG +20%', el: '',
+    },
+    bonusEl: (el) => `${el} DMG +15%`,
+    slots: { flower: 'Flower', plume: 'Plume', sands: 'Sands', goblet: 'Goblet', circlet: 'Circlet' },
+    stat: (prop) => EN_STATS[prop] ?? prop,
   },
   weaponTypes: { sword: 'Sword', claymore: 'Claymore', polearm: 'Polearm', bow: 'Bow', catalyst: 'Catalyst' },
 }
