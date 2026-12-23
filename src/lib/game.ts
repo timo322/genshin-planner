@@ -93,8 +93,8 @@ export const toEquivalent = (c: TierCounts) =>
   TIERS.reduce((sum, t) => sum + c[t] * TIER_WEIGHT[t], 0)
 
 /** Average yield of one Lv. IV talent domain run, in teachings-equivalent. */
-const RUN_YIELD = 2.2 * 1 + 1.97 * 3 + 0.23 * 9
-const RUN_COST = 20
+export const RUN_YIELD = 2.2 * 1 + 1.97 * 3 + 0.23 * 9
+export const RUN_COST = 20
 export const DAILY_RESIN = 180
 
 /**

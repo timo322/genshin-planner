@@ -935,7 +935,7 @@ a.member__face:hover span { color: var(--ink); }
 .rtile__own { position: absolute; top: 8px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); font-size: 0; }
 @media (max-width: 640px) {
   .nav { order: 3; width: 100%; justify-content: center; }
-  .nav a { flex: 1; text-align: center; }
+  .nav a { flex: 1; text-align: center; padding-inline: 6px; font-size: .85rem; white-space: nowrap; }
   .roster__filters { flex-direction: column; align-items: stretch; }
   .roster__search { max-width: none; }
   /* One swipeable row per filter instead of three wrapped blocks. */
@@ -1076,3 +1076,22 @@ a.member__face:hover span { color: var(--ink); }
   .dmg__fields, .acmp__head { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .acmp__subs { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Weekly farming plan */
+.week { display: grid; gap: 18px; }
+.week__days { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; list-style: none; padding: 0; margin: 0; }
+.wday { display: grid; align-content: start; gap: 10px; padding: 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
+.wday[data-today] { box-shadow: inset 0 0 0 2px var(--ink); }
+.wday__name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0; font-size: 1.05rem; font-weight: 900; }
+.wday__name::first-letter { text-transform: uppercase; }
+.wday__name small { font-size: .72rem; font-weight: 800; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.wday__empty, .wday__spare { margin: 0; font-size: .85rem; color: var(--ink-3); }
+.wday__runs { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.wrun { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); }
+.wrun > img { border-radius: 8px; }
+.wrun__text { display: grid; gap: 1px; min-width: 0; }
+.wrun__text b { font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wrun__text small { font-size: .72rem; color: var(--ink-3); }
+.wrun__chars { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+.wrun__chars img { border-radius: 50%; background: var(--surface); display: block; }
+.wrun__count { font-size: 1.1rem; font-weight: 900; font-variant-numeric: tabular-nums; }

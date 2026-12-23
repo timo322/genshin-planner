@@ -14,7 +14,8 @@ import { useSync } from './lib/sync'
 import { Account } from './components/Account'
 import { ProfilePage } from './components/ProfilePage'
 import { Roster } from './components/Roster'
-import { onLinkClick, ROSTER_PATH, useRoute } from './lib/route'
+import { BANNERS_PATH, onLinkClick, ROSTER_PATH, useRoute, WEEK_PATH } from './lib/route'
+import { WeekPage } from './components/WeekPage'
 import { effectiveTarget, planFor, sortPlans, type TargetLevels } from './plan'
 
 const defaultLang: Lang = navigator.language.startsWith('fr') ? 'fr' : 'en'
@@ -156,7 +157,9 @@ export default function App() {
         <p className="brand">{t.appName}</p>
         <nav className="nav" aria-label={t.nav.label}>
           <a href="/" onClick={onLinkClick} aria-current={route.name === 'today' ? 'page' : undefined}>{t.nav.today}</a>
-          <a href={ROSTER_PATH} onClick={onLinkClick} aria-current={route.name !== 'today' ? 'page' : undefined}>{t.nav.roster}</a>
+          <a href={WEEK_PATH} onClick={onLinkClick} aria-current={route.name === 'week' ? 'page' : undefined}>{t.nav.week}</a>
+          <a href={BANNERS_PATH} onClick={onLinkClick} aria-current={route.name === 'banners' ? 'page' : undefined}>{t.nav.banners}</a>
+          <a href={ROSTER_PATH} onClick={onLinkClick} aria-current={route.name === 'roster' || route.name === 'profile' ? 'page' : undefined}>{t.nav.roster}</a>
         </nav>
         {server && (
           <div className="top__tools">
@@ -177,7 +180,11 @@ export default function App() {
       </header>
 
       <main className="main">
-        {route.name === 'roster' ? (
+        {route.name === 'week' && server ? (
+          plans.length > 0
+            ? <WeekPage plans={plans} weekday={weekday} dayName={dayName} t={t} />
+            : <p className="profile__loading" aria-busy={showcase.status === 'loading'}>{showcase.status === 'loading' ? t.loading : t.week.nothing}</p>
+        ) : route.name === 'roster' ? (
           <Roster owned={new Set(plans.map((p) => p.character.key))} t={t} />
         ) : route.name === 'profile' ? (
           // No UID needed: any character's profile is readable; the plan part needs the showcase.

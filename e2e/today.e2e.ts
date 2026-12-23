@@ -197,3 +197,13 @@ test('the damage calculator shows hits, compares a weapon and an artifact', asyn
   await cmp.locator('.acmp__sub input').nth(0).fill('10.5')
   await expect(cmp.getByRole('status')).toContainText('dégâts moyens')
 })
+
+test('the week page plans 7 days of domain runs', async ({ page }) => {
+  await openSample(page)
+  await page.getByRole('link', { name: 'Semaine' }).click()
+  await expect(page).toHaveURL(/\/semaine$/)
+  await expect(page.getByRole('heading', { name: 'Ta semaine de farm' })).toBeVisible()
+  await expect(page.locator('.wday')).toHaveCount(7)
+  await expect(page.locator('.wday').first()).toContainText('Aujourd’hui')
+  await expect(page.locator('.wrun').first()).toBeVisible()
+})
