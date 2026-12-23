@@ -152,6 +152,11 @@ export default {
   'Traveler (Electro)': [['Emblem of Severed Fate', 'key'], [SUPPORT_NO, 'mid']],
   'Traveler (Dendro)': [['Deepwood Memories', 'key'], [SUPPORT_NO, 'mid']],
   'Traveler (Hydro)': [['Emblem of Severed Fate', 'key'], ['mix: hp el', 'mid']],
-  'Traveler (Cryo)': [['Blizzard Strayer', 'mid'], [SUPPORT_NO, 'mid']],
+  'Traveler (Cryo)': [
+    ['Disenchantment in Deep Shadow', 'key', ['En DPS, selon KQM.', 'As DPS, according to KQM.']],
+    ['A Day Carved From Rising Winds', 'high'],
+    ['mix: atk em', 'mid'],
+    ['Heart of the Furnace', 'mid', ['En soutien (sablier ATQ, coupe ATQ, diadème DGT CRIT).', 'As support (ATK sands, ATK goblet, CRIT DMG circlet).']],
+  ],
   'Traveler (Pyro)': [[SCROLL, 'key'], [SUPPORT_NO, 'mid']],
 }

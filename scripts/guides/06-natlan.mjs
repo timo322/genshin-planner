@@ -252,17 +252,26 @@ export default {
     weapons: [['Favonius Sword', 'mid'], ['Sacrificial Sword', 'mid'], ['Primordial Jade Cutter', 'mid']],
   },
   'Traveler (Cryo)': {
-    role: ['DPS ou sous-DPS Cryo', 'Cryo DPS or sub-DPS'],
+    role: ['DPS Stellar-Conduct (Cryo)', 'Stellar-Conduct DPS (Cryo)'],
     dps: [
       ['Sa compétence crée une Étoile de givre qui suit l’équipe et tire des cristaux de glace en Cryo.', 'Their Skill creates a Frostpierce Star that follows the party and fires Cryo ice crystals.'],
       ['Avec l’Étoile, ses attaques normales, chargées et plongeantes passent en Cryo et gagnent 80 % de son ATQ en dégâts.', 'With the Star out, their normal, charged and plunging attacks turn Cryo and gain 80% of their ATK as damage.'],
-      ['La Supraconduction et la Dispersion Cryo de l’équipe deviennent leurs versions stellaires, plus fortes avec son ATQ.', 'The party’s Superconduct and Cryo Swirl become their Stellar versions, scaling with their ATK.'],
+      ['Il faut un perso Électro dans l’équipe pour activer la Stellar-Conduct (KQM). Il l’active aussi pour les autres DPS Stellar-Conduct.', 'An Electro character is required to enable Stellar-Conduct (KQM). They also enable it for other Stellar-Conduct carries.'],
+      ['Priorité : déchaînement puis attaque normale. Recharge visée avec C1 et Exaiphanes : 105 à 130 % avec un seul autre Cryo, environ 30 % de moins avec 2 Cryo ou 2 Électro.', 'Priority: Burst then Normal Attack. ER target with C1 and Exaiphanes: 105 to 130% with one other Cryo, about 30% less with 2 Cryo or 2 Electro.'],
     ],
     teams: [
-      { n: ['Stellaire', 'Stellar'], m: ['Traveler (Cryo)', 'Fischl', 'Venti', 'Bennett'], t: ['Fischl déclenche la Supraconduction, Venti la Dispersion Cryo.', 'Fischl triggers Superconduct, Venti triggers Cryo Swirl.'] },
+      { n: ['Stellar-Conduct', 'Stellar-Conduct'], m: ['Traveler (Cryo)', 'Escoffier', 'Yae Miko', 'Sucrose'], t: ['Yae Miko apporte l’Électro, Escoffier le Cryo, Sucrose les buffs.', 'Yae Miko brings Electro, Escoffier Cryo, Sucrose the buffs.'] },
     ],
-    combo: [['E', 'Q', 'N3', 'swap'], ['E pour l’Étoile, Q, puis attaques normales : chaque coup déclenche un tir de l’Étoile.', 'E for the Star, Q, then normal attacks: each hit makes the Star fire.']],
-    cons: 'mid mid low low low mid',
-    weapons: [['Exaiphanes Blade', 'high', 'sig', ['Sa meilleure arme.', 'Their best weapon.']], ['Favonius Sword', 'mid'], ['Sacrificial Sword', 'mid']],
+    combo: [['E', 'Q', 'N3'], ['E pour l’Étoile, Q, puis attaques normales : chaque coup déclenche un tir de l’Étoile.', 'E for the Star, Q, then normal attacks: each hit makes the Star fire.']],
+    cons: 'mid high low mid low key',
+    consNotes: {
+      6: ['Sa meilleure constellation. Ordre conseillé : C6, C2, C4, puis C1.', 'Their best constellation. Suggested order: C6, C2, C4, then C1.'],
+    },
+    weapons: [
+      ['Exaiphanes Blade', 'key', 'sig', ['Gratuite, et loin devant les autres armes selon KQM.', 'Free, and far ahead of other weapons according to KQM.']],
+      ['Mistsplitter Reforged', 'mid', ['Une épée 5★ à CRIT.', 'A 5★ CRIT sword.']],
+      ['Primordial Jade Cutter', 'mid', ['Une épée 5★ à CRIT.', 'A 5★ CRIT sword.']],
+      ['Finale of the Deep', 'mid', ['Arme à forger.', 'Craftable weapon.']],
+    ],
   },
 }

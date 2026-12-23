@@ -151,5 +151,6 @@ export default {
   'Traveler (Electro)': 'er|atk / el / crit',
   'Traveler (Dendro)': 'em|atk / el / crit',
   'Traveler (Hydro)': HP_DPS,
+  'Traveler (Cryo)': 'atk / atk / crit',
   'Traveler (Pyro)': ATK_DPS,
 }
