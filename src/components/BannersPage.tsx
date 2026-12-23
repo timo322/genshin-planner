@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Dict } from '../i18n'
 import { characterAdvice, verdictOf, weaponAdvice, type Advice, type Owned } from '../lib/bannerAdvice'
 import { chanceWithin, PRIMOS_PER_WISH, wishesFor, type BannerKind } from '../lib/gacha'
-import { characterSummary, weaponSummary, type Character } from '../lib/gameData'
+import { characterSummary, profileOf, ROSTER, weaponSummary, type Character } from '../lib/gameData'
+import { BannerHero, type Slide } from './BannerHero'
+import { SelectCard } from './RosterMarquee'
 import { loadGuide, type Guide } from '../lib/guide'
 import { onLinkClick, profilePath } from '../lib/route'
 import { useStored } from '../lib/storage'
@@ -48,21 +50,46 @@ export function BannersPage({ characters, hasAccount, t }: Props) {
     return () => { live = false }
   }, [banners, extras])
 
+  const list = Array.isArray(banners) ? banners : []
+  const slides = slidesOf(list, owned, ownedKeys, guides, extras, t)
+  // Featured 4★ characters across the character banners, once each.
+  const fours = [...new Set(list.filter((b) => b.kind === 'character').flatMap((b) => b.four.map(String)))]
+    .flatMap((k) => ROSTER.find((c) => c.key === k) ?? [])
+  const toOdds = () => document.getElementById('pity-title')?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' })
+
   return (
     <section className="banners" aria-labelledby="banners-title">
-      <div className="week__head">
+      <div className="week__head banners__head">
         <h1 id="banners-title" className="roster__title">{t.banners.title}</h1>
         <p className="profile__lead">{hasAccount ? t.banners.lead : t.banners.leadNoAccount}</p>
       </div>
-      {banners === null && <p className="guide__loading" aria-busy="true">{t.loading}</p>}
+      {slides.length > 0 && <BannerHero slides={slides} t={t} onOdds={toOdds} />}
+      {banners === null && <div className="bhero bhero--skel" aria-busy="true" role="status" aria-label={t.loading} />}
       {banners === 'error' && <p className="profile__note">{t.banners.failed}</p>}
       {Array.isArray(banners) && banners.length === 0 && <p className="profile__note">{t.banners.none}</p>}
-      {Array.isArray(banners) && banners.length > 0 && (
-        <ul className="banners__list">
-          {banners.map((b, i) => (
-            <BannerCard key={i} b={b} owned={owned} ownedKeys={ownedKeys} guides={guides} extras={extras} t={t} />
-          ))}
-        </ul>
+      {list.length > 0 && (
+        <section className="brow" aria-labelledby="brow-now">
+          <h2 id="brow-now" className="brow__title">{t.banners.hero.now}</h2>
+          <ul className="banners__list">
+            {list.map((b, i) => (
+              <BannerCard key={i} b={b} owned={owned} ownedKeys={ownedKeys} guides={guides} extras={extras} t={t} />
+            ))}
+          </ul>
+        </section>
+      )}
+      {fours.length > 0 && (
+        <section className="brow" aria-labelledby="brow-fours">
+          <h2 id="brow-fours" className="brow__title">{t.banners.hero.fours}</h2>
+          <p className="brow__lead">{t.banners.hero.foursLead}</p>
+          <ol className="top4">
+            {fours.map((c, n) => (
+              <li key={c.key} className="top4__item">
+                <span className="top4__num" aria-hidden="true">{n + 1}</span>
+                <SelectCard c={c} owned={ownedKeys.has(c.key)} t={t} detail={t.weaponTypes[c.weapon]} />
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
       <p className="profile__note">{t.banners.upcoming}</p>
       <PityCalc t={t} />
@@ -70,9 +97,50 @@ export function BannersPage({ characters, hasAccount, t }: Props) {
   )
 }
 
+const reduceMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+type Extras = Awaited<ReturnType<typeof loadExtras>>
+
+/** Advice for one featured 5★, or null while its guide loads. */
+function adviceOf(b: Banner, id: number, owned: Map<string, Owned>, ownedKeys: Set<string>, guides: Map<string, Guide | null>, extras: Extras | null): Advice | null {
+  const key = String(id)
+  return b.kind === 'character'
+    ? guides.has(key) ? characterAdvice(key, owned.get(key), guides.get(key) ?? null, ownedKeys) : null
+    : extras ? weaponAdvice(id, extras[0], ownedKeys, guides) : null
+}
+
+const thumbOf = new Map(ROSTER.map((c) => [c.key, c.thumbUrl]))
+
+/** Billboard slides: each featured 5★ character, then each 5★ weapon held by its owner. */
+function slidesOf(banners: Banner[], owned: Map<string, Owned>, ownedKeys: Set<string>, guides: Map<string, Guide | null>, extras: Extras | null, t: Dict): Slide[] {
+  const L = t.lang
+  const out: Slide[] = []
+  for (const b of banners) {
+    for (const id of b.five) {
+      const weapon = b.kind === 'weapon'
+      const artKey = weapon ? extras?.[0][String(id)]?.[0] : String(id)
+      const p = artKey ? profileOf(artKey) : null
+      const sum = artKey ? characterSummary(artKey) : null
+      if (!artKey || !p || !sum) continue
+      const w = weapon ? weaponSummary(id) : null
+      if (weapon && !w) continue
+      const a = adviceOf(b, id, owned, ownedKeys, guides, extras)
+      const owners = weapon ? (extras?.[0][String(id)] ?? []).map((k) => characterSummary(k)?.name[L] ?? k).join(', ') : ''
+      out.push({
+        id: `${b.kind}-${id}`, artKey, name: weapon ? w!.name[L] : sum.name[L],
+        art: p.splashUrl, blur: thumbOf.get(artKey) ?? p.splashUrl, element: sum.element,
+        kicker: weapon ? t.banners.hero.signatureOf(owners) : `${t.banners.character}${p.title ? ` · ${p.title[L]}` : ''}`,
+        weaponIcon: w?.iconUrl,
+        verdict: a ? { v: verdictOf(a), label: t.banners.verdict[verdictOf(a)], text: adviceText(a, t) } : undefined,
+      })
+    }
+  }
+  return out
+}
+
 function BannerCard({ b, owned, ownedKeys, guides, extras, t }: {
   b: Banner; owned: Map<string, Owned>; ownedKeys: Set<string>; guides: Map<string, Guide | null>
-  extras: Awaited<ReturnType<typeof loadExtras>> | null; t: Dict
+  extras: Extras | null; t: Dict
 }) {
   const L = t.lang
   const days = Math.max(0, Math.ceil((b.end * 1000 - Date.now()) / 86400000))
@@ -88,9 +156,7 @@ function BannerCard({ b, owned, ownedKeys, guides, extras, t }: {
           const isChar = b.kind === 'character'
           const sum = isChar ? characterSummary(key) : weaponSummary(id)
           if (!sum) return null
-          const advice: Advice | null = isChar
-            ? guides.has(key) ? characterAdvice(key, owned.get(key), guides.get(key) ?? null, ownedKeys) : null
-            : extras ? weaponAdvice(id, extras[0], ownedKeys, guides) : null
+          const advice = adviceOf(b, id, owned, ownedKeys, guides, extras)
           const history = isChar ? extras?.[1][key] : undefined
           return (
             <li key={id} className="feat">
