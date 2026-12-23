@@ -4,6 +4,8 @@ import type { Element } from '../lib/game'
 import { ROSTER, type WeaponType } from '../lib/gameData'
 import { useStored } from '../lib/storage'
 import { RosterMarquee, SelectCard } from './RosterMarquee'
+import { entriesOf, RECENT_KEY } from '../lib/explore'
+import { onLinkClick, profilePath } from '../lib/route'
 
 const ELEMENTS: Element[] = ['pyro', 'hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo']
 const WEAPONS: WeaponType[] = ['sword', 'claymore', 'polearm', 'bow', 'catalyst']
@@ -26,15 +28,29 @@ export function Roster({ owned, t }: { owned: Set<string>; t: Dict }) {
     return () => { document.title = before }
   }, [t])
 
+  const [recent] = useStored<string[]>(RECENT_KEY, [])
   const list = (newest ? [...ROSTER].reverse() : ROSTER).filter((c) =>
     (!element || c.element === element) && (!weapon || c.weapon === weapon) && (!rarity || c.rarity === rarity) &&
     (!q || fold(c.name.fr).includes(q) || fold(c.name.en).includes(q)))
 
+  const recentList = entriesOf(recent)
   return (
     <section className="roster">
       <div className="roster__head">
         <h1>{t.roster.title}</h1>
         <p>{t.roster.lead(ROSTER.length)}</p>
+        {recentList.length > 0 && (
+          <nav className="recent" aria-label={t.extra.recent}>
+            <span>{t.extra.recent}</span>
+            <ul>{recentList.map((c) => (
+              <li key={c.key}>
+                <a href={profilePath(c.key)} onClick={onLinkClick} className={`recent__item el-${c.element}`} title={c.name[t.lang]}>
+                  <img src={c.iconUrl} alt={c.name[t.lang]} width={40} height={40} />
+                </a>
+              </li>
+            ))}</ul>
+          </nav>
+        )}
       </div>
       <div className="roster__filters">
         <label className="roster__search">

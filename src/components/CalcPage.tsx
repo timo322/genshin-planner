@@ -4,7 +4,7 @@ import { atkPercentOf, DEFAULT_ENEMY, type DmgType, type Enemy, type Reaction, t
 import { ArtifactCompare } from './ArtifactCompare'
 import { characterSummary, ROSTER, weaponSummary, type Character, type Element } from '../lib/gameData'
 import { loadGuide, loadProfileData, loadWeaponStats, type ArtifactSet, type ProfileData, type WeaponStats } from '../lib/guide'
-import { onLinkClick, profilePath } from '../lib/route'
+import { CALC_PATH, onLinkClick, profilePath } from '../lib/route'
 import { useStored } from '../lib/storage'
 import { actionsOf, kitOf, modsOf, playRotations, runCombo, type MemberIn } from '../lib/teamKit'
 import { parseCombo, type ComboCandidate, norm } from '../lib/combo'
@@ -48,6 +48,23 @@ const defaultBuild = (element: Element, weaponId: number | null): Build => ({
   rolls: { CRITICAL: 8, CRITICAL_HURT: 10, ATTACK_PERCENT: 3 },
 })
 
+// Team <-> URL-safe base64 of its JSON (UTF-8 safe).
+function encodeTeam(team: Team): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(team))
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+function decodeTeam(s: string): Team | null {
+  try {
+    const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'))
+    const team = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0)))) as Team
+    if (!Array.isArray(team.members) || team.members.length !== 4 || typeof team.duration !== 'number') return null
+    if (team.members.some((m) => m !== null && (typeof m?.key !== 'string' || !characterSummary(m.key)))) return null
+    return { ...TEAM0, ...team }
+  } catch {
+    return null
+  }
+}
+
 type Loaded = { profile: ProfileData & { base?: BaseStats }; sets: Record<string, ArtifactSet> }
 
 /** Profiles of the members, loaded on demand and kept. */
@@ -74,6 +91,21 @@ type Props = { characters: Character[]; t: Dict }
 
 export function CalcPage({ characters, t }: Props) {
   const [team, setTeam] = useStored<Team>('gp.team', TEAM0)
+  // A shared link (?equipe=…) replaces the saved team once, then leaves the URL.
+  const [notice, setNotice] = useState<string | null>(null)
+  useEffect(() => {
+    const url = new URL(location.href)
+    const shared = url.searchParams.get('equipe')
+    if (!shared) return
+    const next = decodeTeam(shared)
+    if (next) { setTeam(next); setNotice(t.extra.sharedLoaded) }
+    url.searchParams.delete('equipe')
+    history.replaceState(history.state, '', url.pathname + url.search)
+  }, [setTeam, t.extra.sharedLoaded])
+  const share = async () => {
+    const url = `${location.origin}${CALC_PATH}?equipe=${encodeTeam(team)}`
+    try { await navigator.clipboard.writeText(url); setNotice(t.extra.shared) } catch { prompt(t.extra.share, url) }
+  }
   const [weaponStats, setWeaponStats] = useState<WeaponStats | null>(null)
   useEffect(() => { loadWeaponStats().then(setWeaponStats) }, [])
   const showcase = useMemo(() => characters.filter((c) => c.combat), [characters])
@@ -146,6 +178,10 @@ export function CalcPage({ characters, t }: Props) {
       <div className="week__head">
         <h1 id="calc-title" className="roster__title">{t.calc.title}</h1>
         <p className="profile__lead">{t.calc.lead}</p>
+        <div className="calc__share">
+          <button type="button" className="btn-ghost" onClick={share} disabled={members.every((m) => m === null)}>{t.extra.share}</button>
+          {notice && <span role="status">{notice}</span>}
+        </div>
       </div>
 
       <div className="calc__add">

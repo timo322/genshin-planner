@@ -3,6 +3,8 @@ import type { Dict } from '../i18n'
 import { characterSummary, weaponSummary } from '../lib/gameData'
 import { loadProfileData, plainText, type ComboStep, type Guide, type Impact, type ProfileData } from '../lib/guide'
 import { onLinkClick, profilePath } from '../lib/route'
+import { similar } from '../lib/explore'
+import { SelectCard } from './RosterMarquee'
 import { ConstellationSky } from './ConstellationSky'
 import { ArtifactSection } from './Artifacts'
 import type { Artifact, Element } from '../lib/gameData'
@@ -31,18 +33,29 @@ export function GuideSections({ charKey, element, worn, t }: { charKey: string; 
       </p>
     )
   }
-  if (!data || data.key !== charKey) return <p className="guide__loading" aria-busy="true">{t.guide.loading}</p>
-  const { profile, guide, effects, sets } = data.value
+  if (!data || data.key !== charKey) return <GuideSkeleton label={t.guide.loading} />
+  return <GuideBody data={data.value} charKey={charKey} element={element} worn={worn} t={t} />
+}
+
+function GuideBody({ data, charKey, element, worn, t }: { data: Loaded; charKey: string; element: Element; worn: Artifact[]; t: Dict }) {
+  // A link like /perso/x#g-arts lands on its section once the guide is drawn.
+  useEffect(() => {
+    const id = decodeURIComponent(location.hash.slice(1))
+    if (id) document.getElementById(id)?.scrollIntoView({ block: 'start' })
+  }, [charKey])
+  const { profile, guide, effects, sets } = data
   const L = t.lang
   const nav: [string, string][] = [
     ...(guide ? [['g-dps', t.guide.dps], ['g-combo', t.guide.combo], ['g-teams', t.guide.teams]] as [string, string][] : []),
     ...(profile ? [['g-cons', t.guide.constellations]] as [string, string][] : []),
     ...(guide && guide.weapons.length > 0 ? [['g-weapons', t.guide.weapons]] as [string, string][] : []),
     ...((guide?.artifacts?.length || worn.length) ? [['g-arts', t.arts.title]] as [string, string][] : []),
+    ['g-similar', t.extra.similar],
   ]
   return (
     <div className="guide">
       <SectionNav items={nav} label={t.guide.nav} />
+      {guide?.version && <p className="guide__fresh">{t.extra.guideFor(guide.version)}</p>}
       {guide ? (
         <>
           <Section id="g-dps" title={t.guide.dps} lead={guide.role[L]}>
@@ -100,6 +113,36 @@ export function GuideSections({ charKey, element, worn, t }: { charKey: string; 
           {guide.sources.map((s, i) => <span key={s.url}>{i > 0 && ' · '}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a></span>)}
         </p>
       )}
+
+      <Similar charKey={charKey} teammates={guide?.teams.flatMap((x) => x.members) ?? []} t={t} />
+    </div>
+  )
+}
+
+/** Characters close to this one, as select-screen cards. */
+function Similar({ charKey, teammates, t }: { charKey: string; teammates: string[]; t: Dict }) {
+  const list = similar(charKey, teammates)
+  if (list.length === 0) return null
+  return (
+    <Section id="g-similar" title={t.extra.similar} lead={t.extra.similarLead}>
+      <ul className="roster__grid similar">
+        {list.map((c) => <li key={c.key}><SelectCard c={c} owned={false} t={t} detail={t.weaponTypes[c.weapon]} /></li>)}
+      </ul>
+    </Section>
+  )
+}
+
+/** Placeholder shaped like the guide, so the page does not jump when it loads. */
+function GuideSkeleton({ label }: { label: string }) {
+  return (
+    <div className="guide skel" aria-busy="true" role="status" aria-label={label}>
+      <span className="skel__bar skel__bar--nav" />
+      {[3, 1, 2].map((n, i) => (
+        <div key={i} className="skel__section">
+          <span className="skel__bar skel__bar--title" />
+          <div className="skel__row">{Array.from({ length: n + 1 }, (_, j) => <span key={j} className="skel__block" />)}</div>
+        </div>
+      ))}
     </div>
   )
 }
@@ -122,7 +165,16 @@ function Gain({ gain, guide, lang }: { gain: NonNullable<Guide['weapons'][number
   const src = guide.sources[gain.source]
   // Figures are written the French way (+10,8 %); English reads +10.8%.
   const value = lang === 'en' ? gain.value.replace(/(\d),(\d)/g, '$1.$2').replace(/\s%/g, '%') : gain.value
-  return <a className="tag tag--gain" href={src?.url} target="_blank" rel="noopener noreferrer" title={src?.label}>{value}</a>
+  // Bar length: the gain against +30 %, a big constellation or signature.
+  const n = Number(gain.value.replace(/\u2212/g, '-').replace(/[^\d,.-]/g, '').replace(',', '.'))
+  const width = Number.isFinite(n) ? Math.max(0, Math.min(1, n / 30)) : 0
+  return (
+    <a className="tag tag--gain gain" href={src?.url} target="_blank" rel="noopener noreferrer"
+      title={src?.label} aria-label={`${value} (${src?.label ?? ''})`}>
+      {value}
+      {width > 0 && <span className="gain__bar" aria-hidden="true"><i style={{ width: `${width * 100}%` }} /></span>}
+    </a>
+  )
 }
 
 function Member({ charKey, self, t }: { charKey: string; self: boolean; t: Dict }) {

@@ -269,3 +269,26 @@ test('a hand build starts from the guide’s build at level 90', async ({ page }
   await expect(yae.locator('.mem__build label', { hasText: 'Arme (niveau 90)' }).locator('select')).not.toHaveValue('')
   await expect(yae.locator('.mem__build label', { hasText: 'Set d’artefacts' }).locator('select')).not.toHaveValue('')
 })
+
+test('quick search opens a profile, and arrows move to the next character', async ({ page, isMobile }) => {
+  await page.goto('/persos')
+  await page.getByRole('button', { name: /Recherche rapide|Quick search/ }).click()
+  await page.getByRole('combobox').fill('furina')
+  await page.getByRole('combobox').press('Enter')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Furina')
+  if (!isMobile) {
+    await page.keyboard.press('ArrowRight')
+    await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Furina')
+  }
+  await page.goto('/persos')
+  await expect(page.getByRole('navigation', { name: 'Consultés récemment' }).getByRole('link')).not.toHaveCount(0)
+})
+
+test('a shared team link loads the team in the calculator', async ({ page }) => {
+  const team = { members: [{ key: '10000089', source: 'custom', build: { levelStep: 13, weaponId: null, setA: null, setB: null, sands: 'ATTACK_PERCENT', goblet: 'WATER_ADD_HURT', circlet: 'CRITICAL', rolls: {} }, talents: [10, 10, 10], buff: { atkPct: 0, atkFlat: 0, dmgPct: 0 }, reaction: 'none', infusion: false, counts: {} }, null, null, null], duration: 20, enemy: { level: 100, res: 10 }, resonances: {} }
+  const code = Buffer.from(JSON.stringify(team)).toString('base64url')
+  await page.goto(`/calcul?equipe=${code}`)
+  await expect(page.getByText('Équipe chargée depuis le lien.')).toBeVisible()
+  await expect(page.locator('.mem').first()).toContainText('Furina')
+  await expect(page).toHaveURL(/\/calcul$/)
+})

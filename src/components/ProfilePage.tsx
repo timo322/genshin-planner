@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import type { Dict } from '../i18n'
 import { characterSummary, profileOf, type Tracked } from '../lib/gameData'
-import { CALC_PATH, goBack, onLinkClick, ROSTER_PATH } from '../lib/route'
+import { neighbours, rememberVisit } from '../lib/explore'
+import { CALC_PATH, goBack, navigate, onLinkClick, profilePath, ROSTER_PATH } from '../lib/route'
 import type { Plan } from '../plan'
 import { GuideSections } from './GuideSections'
 import { ProfileCard } from './ProfileCard'
@@ -43,6 +44,21 @@ export function ProfilePage({ charKey, plan, t, tracked, hasUid, onTrack }: Prop
     return () => { document.title = before }
   }, [name, t.appName])
 
+  useEffect(() => { rememberVisit(charKey) }, [charKey])
+  // ← → walk the roster, like flipping through a game's character list.
+  const around = neighbours(charKey)
+  useEffect(() => {
+    if (!around) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable], dialog[open]')) return
+      if (e.key === 'ArrowLeft') navigate(profilePath(around[0].key))
+      else if (e.key === 'ArrowRight') navigate(profilePath(around[1].key))
+    }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [around])
+
   if (!c || !profile || !name) {
     return (
       <section className="profile profile--missing">
@@ -59,7 +75,24 @@ export function ProfilePage({ charKey, plan, t, tracked, hasUid, onTrack }: Prop
 
   return (
     <article className={`profile el-${c.element}`}>
-      <BackLink t={t} />
+      {/* Ambient backdrop: the splash art, blurred far behind everything. */}
+      <div className="profile__ambient" aria-hidden="true" style={{ backgroundImage: `url(${profile.splashUrl})` }} />
+      <div className="profile__topbar">
+        <BackLink t={t} />
+        {around && (
+          <nav className="profile__flip" aria-label={t.extra.keysHint}>
+            {around.map((n, i) => (
+              <a key={n.key} href={profilePath(n.key)} onClick={onLinkClick} aria-label={`${i ? t.extra.next : t.extra.prev} : ${n.name[t.lang]}`}
+                aria-keyshortcuts={i ? 'ArrowRight' : 'ArrowLeft'} className={`flip flip--${i ? 'next' : 'prev'}`}>
+                {i === 0 && <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                <img src={n.iconUrl} alt="" width={28} height={28} />
+                <span>{n.name[t.lang]}</span>
+                {i === 1 && <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+              </a>
+            ))}
+          </nav>
+        )}
+      </div>
       <div className="profile__grid">
         <div className="profile__aside">
           <ProfileCard name={name} title={title} element={c.element} rarity={profile.rarity}

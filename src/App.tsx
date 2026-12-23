@@ -18,6 +18,9 @@ import { BANNERS_PATH, CALC_PATH, onLinkClick, ROSTER_PATH, useRoute, WEEK_PATH 
 import { CalcPage } from './components/CalcPage'
 import { WeekPage } from './components/WeekPage'
 import { BannersPage } from './components/BannersPage'
+import { CommandPalette } from './components/CommandPalette'
+import { Priorities } from './components/Priorities'
+import { DATA_VERSION } from './lib/explore'
 import { effectiveTarget, planFor, sortPlans, type TargetLevels } from './plan'
 
 const defaultLang: Lang = navigator.language.startsWith('fr') ? 'fr' : 'en'
@@ -164,6 +167,7 @@ export default function App() {
           <a href={CALC_PATH} onClick={onLinkClick} aria-current={route.name === 'calc' ? 'page' : undefined}>{t.nav.calc}</a>
           <a href={ROSTER_PATH} onClick={onLinkClick} aria-current={route.name === 'roster' || route.name === 'profile' ? 'page' : undefined}>{t.nav.roster}</a>
         </nav>
+        <CommandPalette t={t} />
         {server && (
           <div className="top__tools">
             <ResinPill snapshot={resin} now={now} locale={locale} t={t} onSet={setResin} />
@@ -219,6 +223,7 @@ export default function App() {
                   <p>{t.summary(farmableCount)} · {t.sortNote}</p>
                   {totalMora > 0 && <p className="hello__mora" title={t.moraHint}>{t.moraTotal(moraLabel)}</p>}
                 </div>
+                <Priorities characters={plans.map((p) => p.character)} t={t} />
                 <h2 className="sr-only-h">{t.yourCharacters}</h2>
                 <section className="grid" aria-label={t.yourCharacters} ref={gridRef}>
                   {plans.map((p, i) => (
@@ -237,7 +242,10 @@ export default function App() {
         )}
       </main>
 
-      <footer className="foot">{t.disclaimer}</footer>
+      <footer className="foot">
+        <span>{t.disclaimer}</span>
+        <span className="foot__fresh">{t.extra.dataFresh(DATA_VERSION)}</span>
+      </footer>
     </div>
   )
 }
