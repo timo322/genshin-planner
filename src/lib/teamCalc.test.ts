@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import artifacts from '../data/artifacts.json'
 import nahida from '../data/profiles/10000073.json'
 import { DEFAULT_ENEMY, type ScalingRow } from './damage'
-import { buffed, buildStats, hitKey, possibleResonances, rotationDamage, setBonusOf, type BaseStats, type Build } from './teamCalc'
+import { buffed, buildStats, hitKey, possibleResonances, recommendedBuild, rotationDamage, setBonusOf, type BaseStats, type Build } from './teamCalc'
 
 const sets = artifacts as Record<string, { name: { en: string }; e2?: { en: string } }>
 const byName = (n: string) => sets[Object.keys(sets).find((k) => sets[k].name.en === n)!]
@@ -49,5 +49,22 @@ describe('team helpers', () => {
     const one = rotationDamage(m, DEFAULT_ENEMY)
     expect(one).toBeGreaterThan(0)
     expect(rotationDamage({ ...m, counts: { [hitKey(1, 0, 0)]: 3 } }, DEFAULT_ENEMY)).toBeCloseTo(one * 3, 6)
+  })
+})
+
+describe('recommendedBuild', () => {
+  it('takes the guide’s signature weapon, set and main stats', async () => {
+    const guide = (await import('../data/guides/10000058.json')).default
+    const b = recommendedBuild(guide, 'electro', 'catalyst', null)
+    expect(b.levelStep).toBe(13)
+    expect(b.weaponId).toBe(guide.weapons.find((w: { signature?: boolean }) => w.signature)?.id ?? guide.weapons[0].id)
+    expect(b.setA).toBe(15032)
+    expect(b.setB).toBe(15032)
+    expect([b.sands, b.goblet, b.circlet]).toEqual(['ATTACK_PERCENT', 'ELEC_ADD_HURT', 'CRITICAL'])
+    expect(b.rolls.CRITICAL_HURT).toBe(10)
+  })
+  it('falls back to a CRIT build without a guide', () => {
+    const b = recommendedBuild(null, 'pyro', 'sword', null)
+    expect([b.weaponId, b.goblet, b.circlet]).toEqual([null, 'FIRE_ADD_HURT', 'CRITICAL'])
   })
 })

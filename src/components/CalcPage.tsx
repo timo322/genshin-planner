@@ -3,14 +3,14 @@ import type { Dict } from '../i18n'
 import { atkPercentOf, DEFAULT_ENEMY, type DmgType, type Enemy, type Reaction, type Stats } from '../lib/damage'
 import { ArtifactCompare } from './ArtifactCompare'
 import { characterSummary, ROSTER, weaponSummary, type Character, type Element } from '../lib/gameData'
-import { loadProfileData, loadWeaponStats, type ArtifactSet, type ProfileData, type WeaponStats } from '../lib/guide'
+import { loadGuide, loadProfileData, loadWeaponStats, type ArtifactSet, type ProfileData, type WeaponStats } from '../lib/guide'
 import { onLinkClick, profilePath } from '../lib/route'
 import { useStored } from '../lib/storage'
 import { actionsOf, kitOf, modsOf, playRotations, runCombo, type MemberIn } from '../lib/teamKit'
 import { parseCombo, type ComboCandidate, norm } from '../lib/combo'
 import type { Profile as KitProfile } from '../lib/kit'
 import {
-  buffed, buildStats, GOBLET_OF, hitKey, MAIN_CHOICES, MAIN_VALUE, P, possibleResonances, ROLL_VALUE, rotationDamage, setBonusOf,
+  buffed, buildStats, GOBLET_OF, recommendedBuild, hitKey, MAIN_CHOICES, MAIN_VALUE, P, possibleResonances, ROLL_VALUE, rotationDamage, setBonusOf,
   showcaseStats, SUBSTATS, type BaseStats, type Buff, type Build, type MainSlot, type Resonances,
 } from '../lib/teamCalc'
 
@@ -88,9 +88,17 @@ export function CalcPage({ characters, t }: Props) {
     const own = characters.find((c) => c.key === key)
     setMember(i, {
       key, source, buff: BUFF0, reaction: 'none', infusion: false, counts: {},
-      talents: own ? [...own.talents] as [number, number, number] : [9, 9, 9],
+      talents: own ? [...own.talents] as [number, number, number] : [10, 10, 10],
       build: defaultBuild(sum?.element ?? 'pyro', own?.weapon?.id ?? null),
     })
+    // Hand builds start from the guide's build (level 90, weapon, set, main stats).
+    if (source === 'custom') void applyRecommended(key)
+  }
+  const applyRecommended = async (key: string) => {
+    const [guide, ws] = await Promise.all([loadGuide(key), weaponStats ? Promise.resolve(weaponStats) : loadWeaponStats()])
+    const sum = characterSummary(key)
+    const build = recommendedBuild(guide, sum?.element ?? 'pyro', profileWeapon(key), ws)
+    setTeam((cur) => ({ ...cur, members: cur.members.map((m) => (m?.key === key ? { ...m, build } : m)) }))
   }
 
   // ?perso=<key> from a profile's "Calculate" link adds that character once.
@@ -262,7 +270,7 @@ export function CalcPage({ characters, t }: Props) {
           <li key={i} className="mem" data-empty={!m || undefined}>
             {m
               ? <MemberPanel m={m} loaded={profiles.get(m.key)} own={characters.find((c) => c.key === m.key)} weaponStats={weaponStats} enemy={team.enemy}
-                  result={results[i]} mode={mode} onChange={(next) => setMember(i, next)} t={t} />
+                  result={results[i]} mode={mode} onChange={(next) => setMember(i, next)} onRecommended={() => void applyRecommended(m.key)} t={t} />
               : <p className="mem__empty">{t.calc.empty(i + 1)}</p>}
           </li>
         ))}
@@ -323,9 +331,9 @@ function evaluate(m: Member, loaded: Loaded, own: Character | undefined, weaponS
 
 const profileWeapon = (key: string) => ROSTER.find((r) => r.key === key)?.weapon ?? 'sword'
 
-function MemberPanel({ m, loaded, own, weaponStats, enemy, result, mode, onChange, t }: {
+function MemberPanel({ m, loaded, own, weaponStats, enemy, result, mode, onChange, onRecommended, t }: {
   m: Member; loaded: Loaded | undefined; own: Character | undefined; weaponStats: WeaponStats | null; enemy: Enemy
-  result: ReturnType<typeof evaluate> | null; mode: 'combo' | 'counts'; onChange: (m: Member | null) => void; t: Dict
+  result: ReturnType<typeof evaluate> | null; mode: 'combo' | 'counts'; onChange: (m: Member | null) => void; onRecommended: () => void; t: Dict
 }) {
   const L = t.lang
   const sum = characterSummary(m.key)
@@ -346,7 +354,7 @@ function MemberPanel({ m, loaded, own, weaponStats, enemy, result, mode, onChang
           <h2><a href={profilePath(m.key)} onClick={onLinkClick}>{sum.name[L]}</a></h2>
           <div className="mem__source">
             <button type="button" aria-pressed={m.source === 'showcase'} disabled={!canShowcase} onClick={() => set({ source: 'showcase' })}>{t.calc.sourceShowcase}</button>
-            <button type="button" aria-pressed={m.source === 'custom'} onClick={() => set({ source: 'custom' })}>{t.calc.sourceCustom}</button>
+            <button type="button" aria-pressed={m.source === 'custom'} onClick={() => { set({ source: 'custom' }); onRecommended() }}>{t.calc.sourceCustom}</button>
           </div>
         </div>
         <button type="button" className="btn-link mem__remove" onClick={() => onChange(null)}>{t.calc.remove}</button>
@@ -358,6 +366,10 @@ function MemberPanel({ m, loaded, own, weaponStats, enemy, result, mode, onChang
       {loaded && m.source === 'custom' && (
         <details className="mem__build" open>
           <summary>{t.calc.build}</summary>
+          <p className="guide__note">
+            {t.calc.buildHint}{' '}
+            <button type="button" className="btn-link" onClick={onRecommended}>{t.calc.recommended}</button>
+          </p>
           {!loaded.profile.base && <p className="guide__note">{t.calc.noBase}</p>}
           <div className="dmg__fields">
             <label>{t.track.level}

@@ -163,3 +163,45 @@ export function rotationDamage(m: MemberInput, enemy: Enemy): number {
   }
   return total
 }
+
+// Guide main-stat codes -> artifact main stat ids (FIGHT_PROP_ without prefix).
+const MAIN_OF: Record<string, string> = {
+  atk: 'ATTACK_PERCENT', hp: 'HP_PERCENT', def: 'DEFENSE_PERCENT', em: 'ELEMENT_MASTERY', er: 'CHARGE_EFFICIENCY',
+  crit: 'CRITICAL', cr: 'CRITICAL', cd: 'CRITICAL_HURT', heal: 'HEAL_ADD', phys: 'PHYSICAL_ADD_HURT',
+}
+type GuideLike = {
+  weapons?: { id: number; signature?: boolean }[]
+  artifacts?: { kind: string; sets?: number[] }[]
+  mainStats?: { sands?: string[]; goblet?: string[]; circlet?: string[] }
+}
+
+/**
+ * The build a guide recommends, at level 90: signature (else first) weapon,
+ * first listed set (4 pieces, or both sets of a 2 + 2), first main stat of
+ * each piece, and 20 useful substat rolls (a good, not perfect, build):
+ * CRIT 6 + 10 when CRIT matters, the rest on the scaling stat and ER.
+ */
+export function recommendedBuild(guide: GuideLike | null, element: Element, weaponType: string, weaponStats: Record<string, { type: string }> | null): Build {
+  const fits = (id: number) => !weaponStats || weaponStats[id]?.type === weaponType
+  const weapons = (guide?.weapons ?? []).filter((w) => fits(w.id))
+  const weaponId = (weapons.find((w) => w.signature) ?? weapons[0])?.id ?? null
+  const pick = guide?.artifacts?.find((a) => a.sets?.length && (a.kind === '4' || a.kind === '2+2'))
+  const setA = pick?.sets?.[0] ?? null
+  const setB = pick?.kind === '2+2' ? pick.sets?.[1] ?? null : setA
+  const main = (slot: 'sands' | 'goblet' | 'circlet', fallback: string) => {
+    const code = guide?.mainStats?.[slot]?.[0]
+    if (!code) return fallback
+    if (code === 'el') return GOBLET_OF[element]
+    return MAIN_OF[code] ?? fallback
+  }
+  const sands = main('sands', 'ATTACK_PERCENT')
+  const goblet = main('goblet', GOBLET_OF[element])
+  const circlet = main('circlet', 'CRITICAL')
+  const crit = circlet === 'CRITICAL' || circlet === 'CRITICAL_HURT'
+  const scaling = ['ATTACK_PERCENT', 'HP_PERCENT', 'DEFENSE_PERCENT', 'ELEMENT_MASTERY'].includes(sands) ? sands : 'ATTACK_PERCENT'
+  const rolls: Record<string, number> = crit
+    ? { CRITICAL: 6, CRITICAL_HURT: 10, [scaling]: 2, CHARGE_EFFICIENCY: 2 }
+    : { [scaling]: 12, CHARGE_EFFICIENCY: 6, CRITICAL: 2 }
+  return { levelStep: 13, weaponId, setA, setB, sands, goblet, circlet, rolls }
+}
+

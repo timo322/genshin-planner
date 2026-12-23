@@ -259,3 +259,13 @@ test('a written combo is computed with each character’s effects', async ({ pag
   await page.locator('.mem').first().getByLabel(/Passif : DGT des sakuras/).uncheck()
   await expect(total).not.toHaveText(before)
 })
+
+test('a hand build starts from the guide’s build at level 90', async ({ page }) => {
+  await page.goto('/calcul')
+  await page.locator('.calc__any select').selectOption({ label: 'Yae Miko' })
+  const yae = page.locator('.mem').first()
+  const selects = yae.locator('.mem__build select')
+  await expect(selects.nth(0)).toHaveValue('13') // level 90 (ascended)
+  await expect(yae.locator('.mem__build label', { hasText: 'Arme (niveau 90)' }).locator('select')).not.toHaveValue('')
+  await expect(yae.locator('.mem__build label', { hasText: 'Set d’artefacts' }).locator('select')).not.toHaveValue('')
+})
