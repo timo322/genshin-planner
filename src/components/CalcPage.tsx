@@ -6,7 +6,7 @@ import { characterSummary, ROSTER, weaponSummary, type Character, type Element }
 import { loadProfileData, loadWeaponStats, type ArtifactSet, type ProfileData, type WeaponStats } from '../lib/guide'
 import { onLinkClick, profilePath } from '../lib/route'
 import { useStored } from '../lib/storage'
-import { actionsOf, kitOf, modsOf, runCombo, type MemberIn } from '../lib/teamKit'
+import { actionsOf, kitOf, modsOf, playRotations, runCombo, type MemberIn } from '../lib/teamKit'
 import { parseCombo, type ComboCandidate, norm } from '../lib/combo'
 import type { Profile as KitProfile } from '../lib/kit'
 import {
@@ -35,6 +35,8 @@ type Team = {
   /** 'combo': a written combo with passives, constellations and weapons; 'counts': hit counts. */
   mode?: 'combo' | 'counts'
   combo?: string
+  /** Rotations played in combo mode; the first one is the set-up. */
+  rotations?: number
 }
 
 const TEAM0: Team = { members: [null, null, null, null], duration: 20, enemy: DEFAULT_ENEMY, resonances: {}, mode: 'combo', combo: '' }
@@ -120,10 +122,14 @@ export function CalcPage({ characters, t }: Props) {
     return { key: x.key, names, actions: new Set(Object.keys(actions)), words: kitOf(x.key)?.words, chain: Object.keys(actions).filter((a) => /^N\d$/.test(a)).length, team: true }
   })
   const parsed = mode === 'combo' ? parseCombo(team.combo ?? '', candidates) : null
-  const comboOut = parsed && weaponStats ? runCombo(inputs, parsed.steps, team.enemy) : null
+  const rotations = Math.max(1, team.rotations ?? 2)
+  const played = parsed ? playRotations(parsed.steps, parsed.rotations, rotations) : []
+  const comboOut = parsed && weaponStats ? runCombo(inputs, played, team.enemy) : null
   if (comboOut) results.forEach((r) => { if (r) r.damage = comboOut.members.find((x) => x.key === r.input.key)?.damage ?? 0 })
   const total = results.reduce((s, r) => s + (r?.damage ?? 0), 0)
-  const dps = team.duration > 0 ? total / team.duration : 0
+  // Combo mode: damage of every rotation played, over their whole duration.
+  const time = team.duration * (mode === 'combo' ? rotations : 1)
+  const dps = time > 0 ? total / time : 0
   const L = t.lang
   const fmt = (n: number) => Math.round(n).toLocaleString(L === 'fr' ? 'fr-FR' : 'en-GB')
 
@@ -163,6 +169,11 @@ export function CalcPage({ characters, t }: Props) {
           <label>{t.calc.duration}
             <input type="number" min={1} max={120} value={team.duration} onChange={(e) => setTeam({ ...team, duration: Math.max(1, Math.min(120, Number(e.target.value) || 1)) })} />
           </label>
+          {mode === 'combo' && (
+            <label>{t.calc.rotations}
+              <input type="number" min={1} max={10} value={rotations} onChange={(e) => setTeam({ ...team, rotations: Math.max(1, Math.min(10, Number(e.target.value) || 1)) })} />
+            </label>
+          )}
           <label>{t.dmg.enemyLevel}
             <input type="number" min={1} max={120} value={team.enemy.level} onChange={(e) => setTeam({ ...team, enemy: { ...team.enemy, level: Math.max(1, Math.min(120, Number(e.target.value) || 1)) } })} />
           </label>
@@ -196,6 +207,17 @@ export function CalcPage({ characters, t }: Props) {
           {parsed && parsed.errors.length > 0 && (
             <p className="calc__errors" role="alert">{t.calc.comboErrors(parsed.errors.map((e) => `« ${e.text} »`).join(', '))}</p>
           )}
+          {comboOut && comboOut.perRotation.length > 1 && (
+            <ol className="calc__rots">
+              {comboOut.perRotation.map((d, r) => (
+                <li key={r}>
+                  <span>{t.calc.rotationN(r + 1, r === 0)}</span>
+                  <b>{fmt(d)}</b>
+                  <small>{fmt(d / team.duration)} DPS</small>
+                </li>
+              ))}
+            </ol>
+          )}
           {comboOut && parsed && parsed.steps.length > 0 && (
             <ol className="calc__steps">
               {comboOut.members.flatMap((mo) => mo.byAction.map((a) => (
@@ -219,7 +241,7 @@ export function CalcPage({ characters, t }: Props) {
               <li key={m.key}>
                 <span>{characterSummary(m.key)?.name[L]}</span>
                 <span className="calc__bar"><i style={{ width: `${(results[i]!.damage / total) * 100}%` }} /></span>
-                <b>{fmt(results[i]!.damage / team.duration)} · {Math.round((results[i]!.damage / total) * 100)} %</b>
+                <b>{fmt(results[i]!.damage / time)} · {Math.round((results[i]!.damage / total) * 100)} %</b>
               </li>
             ) : null)}
           </ul>

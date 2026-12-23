@@ -1209,3 +1209,9 @@ a.member__face:hover span { color: var(--ink); }
 .mem__fx .dmg__check { align-items: flex-start; font-size: .82rem; line-height: 1.4; }
 .mem__fx .dmg__check input { margin-top: 2px; flex: none; }
 .mem__fx-tag { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--ink-3); font-size: .68rem; font-weight: 900; text-transform: uppercase; letter-spacing: .03em; }
+.calc__rots { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.calc__rots li { display: grid; gap: 1px; padding: 8px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: .8rem; }
+.calc__rots li:first-child { border-style: dashed; }
+.calc__rots span { color: var(--ink-3); font-weight: 800; }
+.calc__rots b { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.calc__rots small { color: var(--ink-3); font-variant-numeric: tabular-nums; }

@@ -44,8 +44,22 @@ export function modsOf(m: Pick<MemberIn, 'key' | 'cons' | 'weaponId' | 'refine' 
 }
 
 export type MemberOut = { key: string; damage: number; stats: Stats; byAction: { action: ActionId; count: number; damage: number }[] }
-export type TeamOut = { members: MemberOut[]; total: number; unknown: ComboStep[] }
+export type TeamOut = { members: MemberOut[]; total: number; unknown: ComboStep[]; perRotation: number[] }
 
+/** Repeats a written cycle of rotations until `count` rotations are played. */
+export function playRotations(steps: ComboStep[], written: number, count: number): ComboStep[] {
+  const cycle = Math.max(1, written)
+  const out: ComboStep[] = []
+  for (let r = 0; r < count; r++) for (const s of steps) if ((s.rot ?? 0) === r % cycle) out.push({ ...s, rot: r })
+  return out
+}
+
+/**
+ * Plays the steps in order. A member's team effects only reach the party once
+ * that member has acted (their first step, in this rotation or an earlier
+ * one): the first rotation is the set-up, the next ones the steady state.
+ * Self effects are always on.
+ */
 export function runCombo(members: MemberIn[], steps: ComboStep[], enemy: Enemy): TeamOut {
   // 1. Each member's stats with their own stat effects.
   const own = members.map((m) => {
@@ -55,22 +69,34 @@ export function runCombo(members: MemberIn[], steps: ComboStep[], enemy: Enemy):
     for (const mod of m.extra ?? []) stats = applyMod(mod, m.stats, m.profile, m.levels, stats, acc)
     return { m, stats, acc }
   })
-  // 2. Team effects, scaled on the giver's stats from step 1.
-  const final = own.map(({ m, stats, acc }) => {
-    let s = stats
-    const a: Applied = acc
-    for (const giver of own) {
-      for (const { mod, on } of modsOf(giver.m)) if (on && mod.team) s = applyMod(mod, giver.stats, giver.m.profile, giver.m.levels, s, a)
+  // 2. A target's stats with the team effects of the givers that have acted.
+  const cache = new Map<string, { stats: Stats; acc: Applied }>()
+  const withTeam = (target: (typeof own)[number], active: Set<string>) => {
+    const id = target.m.key + '|' + [...active].sort().join(',')
+    let hit = cache.get(id)
+    if (!hit) {
+      const acc: Applied = structuredClone(target.acc)
+      let s = target.stats
+      for (const giver of own) {
+        if (!active.has(giver.m.key)) continue
+        for (const { mod, on } of modsOf(giver.m)) if (on && mod.team) s = applyMod(mod, giver.stats, giver.m.profile, giver.m.levels, s, acc)
+      }
+      hit = { stats: s, acc }
+      cache.set(id, hit)
     }
-    return { m, stats: s, acc: a }
-  })
+    return hit
+  }
   // 3. The steps.
-  const out = new Map<string, MemberOut>(final.map(({ m, stats }) => [m.key, { key: m.key, damage: 0, stats, byAction: [] }]))
+  const out = new Map<string, MemberOut>(own.map(({ m, stats }) => [m.key, { key: m.key, damage: 0, stats, byAction: [] }]))
   const unknown: ComboStep[] = []
+  const perRotation: number[] = []
+  const active = new Set<string>()
   for (const step of steps) {
-    const f = final.find((x) => x.m.key === step.key)
+    const f = own.find((x) => x.m.key === step.key)
     if (!f) { unknown.push(step); continue }
-    const { m, stats, acc } = f
+    active.add(step.key)
+    const { m } = f
+    const { stats, acc } = withTeam(f, active)
     const dmg = actionDamage(step.action, actionsOf(m.key, m.profile), m.profile, {
       stats, element: m.element, weaponType: m.weaponType, infusion: m.infusion, reaction: m.reaction,
       charLevel: m.charLevel, levels: m.levels, cons: m.cons,
@@ -78,9 +104,12 @@ export function runCombo(members: MemberIn[], steps: ComboStep[], enemy: Enemy):
     if (dmg == null) { unknown.push(step); continue }
     const o = out.get(m.key)!
     o.damage += dmg
-    const row = o.byAction.find((r) => r.action === step.action)
+    o.stats = stats
+    const r = step.rot ?? 0
+    perRotation[r] = (perRotation[r] ?? 0) + dmg
+    const row = o.byAction.find((x) => x.action === step.action)
     if (row) { row.count++; row.damage += dmg } else o.byAction.push({ action: step.action, count: 1, damage: dmg })
   }
   const list = [...out.values()]
-  return { members: list, total: list.reduce((s, x) => s + x.damage, 0), unknown }
+  return { members: list, total: list.reduce((s, x) => s + x.damage, 0), unknown, perRotation: Array.from(perRotation, (x) => x ?? 0) }
 }

@@ -4,9 +4,13 @@
 // character name, then actions joined by "+" or ",". "x3" / "3x" repeat.
 import type { ActionId } from './kit'
 
-export type ComboStep = { key: string; action: ActionId }
+/** `rot`: rotation index (0-based) the step belongs to. */
+export type ComboStep = { key: string; action: ActionId; rot?: number }
 export type ComboCandidate = { key: string; names: string[]; actions: Set<ActionId>; words?: Record<string, ActionId>; chain: number; team: boolean }
-export type ComboResult = { steps: ComboStep[]; errors: { text: string; kind: 'name' | 'action' }[] }
+export type ComboResult = {
+  /** Number of written rotations (lines). */
+  rotations: number
+  steps: ComboStep[]; errors: { text: string; kind: 'name' | 'action' }[] }
 
 export const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`]/g, ' ').replace(/\s+/g, ' ').trim()
 
@@ -70,10 +74,13 @@ function nameOf(chunk: string, cands: ComboCandidate[]): { c: ComboCandidate; re
   return null
 }
 
+/** Each non-empty line is one rotation; steps carry their line as `rot`. */
 export function parseCombo(text: string, cands: ComboCandidate[]): ComboResult {
   const steps: ComboStep[] = []
   const errors: ComboResult['errors'] = []
-  const segments = text.split(/>|→|;|\n/).map((s) => s.trim()).filter(Boolean)
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
+  lines.forEach((line, rot) => {
+  const segments = line.split(/>|→|;/).map((s) => s.trim()).filter(Boolean)
   let current: ComboCandidate | null = null
   for (const seg of segments) {
     const chunks = seg.split(/\+|,/).map((s) => s.trim()).filter(Boolean)
@@ -90,13 +97,14 @@ export function parseCombo(text: string, cands: ComboCandidate[]): ComboResult {
       for (const id of ids) {
         if (id === 'N+') {
           n = (n % Math.max(1, c.chain)) + 1
-          steps.push({ key: c.key, action: `N${n}` })
+          steps.push({ key: c.key, action: `N${n}`, rot })
         } else {
           if (!/^N\d$/.test(id)) n = 0
-          steps.push({ key: c.key, action: id })
+          steps.push({ key: c.key, action: id, rot })
         }
       }
     }
   }
-  return { steps, errors }
+  })
+  return { steps, errors, rotations: lines.length }
 }

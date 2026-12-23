@@ -249,6 +249,9 @@ test('a written combo is computed with each character’s effects', async ({ pag
   await page.getByLabel('Ton combo').fill('yae compétence x3 > odette compétence1 + compétence2 > valeriy compétence + attaque chargée + ultime > mitya compétence chargée + attaque chargée x5 + ultime')
   await expect(page.locator('.calc__errors')).toHaveCount(0)
   await expect(page.locator('.calc__steps li')).toHaveCount(9)
+  // Two rotations by default: the first is the set-up, so the second deals more.
+  await expect(page.locator('.calc__rots li')).toHaveCount(2)
+  await expect(page.locator('.calc__rots li').first()).toContainText('mise en place')
   await expect(page.locator('.calc__bars li')).toHaveCount(4)
   // Yae's kit lists her passive; switching it off lowers the total.
   const total = page.locator('.calc__result b').nth(1)

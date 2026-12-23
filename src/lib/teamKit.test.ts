@@ -5,7 +5,7 @@ import valeriy from '../data/profiles/10000137.json'
 import mitya from '../data/profiles/10000136.json'
 import { DEFAULT_ENEMY } from './damage'
 import { parseCombo, type ComboCandidate } from './combo'
-import { actionsOf, runCombo, type MemberIn } from './teamKit'
+import { modsOf, actionsOf, playRotations, runCombo, type MemberIn } from './teamKit'
 import { buildStats, type BaseStats, type Build } from './teamCalc'
 import type { Profile } from './kit'
 
@@ -24,6 +24,7 @@ const team = [
 const cands: ComboCandidate[] = team.map((m, i) => ({
   key: m.key, names: [['yae miko'], ['odette'], ['valeriy'], ['mitya']][i], actions: new Set(Object.keys(actionsOf(m.key, m.profile))), chain: 3, team: true,
 }))
+const modsOff = (m: MemberIn) => modsOf(m).filter((x) => x.mod.team).map((x) => `${x.source}:${x.mod.id}`)
 const COMBO = 'yae competence + competence + competence > Odette competence1 + competence2 > valeriy competence + attaque charge + ultime > mitya competence charge + attaque charge + attaque charge + attaque charge + attaque charge + attaque charge + ultime + attaque charge + attaque charge + attaque charge + attaque charge + attaque charge'
 
 describe('runCombo', () => {
@@ -35,16 +36,25 @@ describe('runCombo', () => {
     for (const m of out.members) expect(m.damage).toBeGreaterThan(0)
     expect(out.total).toBeCloseTo(out.members.reduce((s, m) => s + m.damage, 0), 6)
   })
-  it('a team buff raises a teammate: Valeriy’s directive adds to Yae’s Electro hits', () => {
-    const { steps } = parseCombo('yae e', cands)
-    const withV = runCombo(team, steps, DEFAULT_ENEMY).members[0].damage
-    const withoutV = runCombo(team.filter((m) => m.key !== '10000137'), steps, DEFAULT_ENEMY).members[0].damage
-    expect(withV).toBeGreaterThan(withoutV)
+  it('a team buff counts once its giver has acted', () => {
+    const before = runCombo(team, parseCombo('yae e > valeriy e', cands).steps, DEFAULT_ENEMY).members[0].damage
+    const after = runCombo(team, parseCombo('valeriy e > yae e', cands).steps, DEFAULT_ENEMY).members[0].damage
+    expect(after).toBeGreaterThan(before)
+  })
+  it('rotation 2 is the steady state: buffs given late in rotation 1 apply', () => {
+    const { steps, rotations } = parseCombo('yae e > valeriy e', cands)
+    const out = runCombo(team, playRotations(steps, rotations, 2), DEFAULT_ENEMY)
+    expect(out.perRotation).toHaveLength(2)
+    expect(out.perRotation[1]).toBeGreaterThan(out.perRotation[0])
+  })
+  it('written rotations loop', () => {
+    const { steps, rotations } = parseCombo('yae e\nyae q', cands)
+    expect(playRotations(steps, rotations, 3).map((s) => `${s.rot}:${s.action}`)).toEqual(['0:E', '1:Q', '2:E'])
   })
   it('switching a mod off lowers the damage', () => {
-    const { steps } = parseCombo('yae e', cands)
+    const { steps } = parseCombo('valeriy e > yae e', cands)
     const on = runCombo(team, steps, DEFAULT_ENEMY).total
-    const off = runCombo([{ ...team[0], toggled: ['kit:a4'] }, ...team.slice(1)], steps, DEFAULT_ENEMY).total
+    const off = runCombo([team[0], team[1], { ...team[2], toggled: modsOff(team[2]) }, team[3]], steps, DEFAULT_ENEMY).total
     expect(off).toBeLessThan(on)
   })
 })
