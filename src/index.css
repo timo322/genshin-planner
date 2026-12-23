@@ -1215,3 +1215,10 @@ a.member__face:hover span { color: var(--ink); }
 .calc__rots span { color: var(--ink-3); font-weight: 800; }
 .calc__rots b { font-size: 1rem; font-variant-numeric: tabular-nums; }
 .calc__rots small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.calc__legend { display: grid; gap: 8px; padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.calc__legend summary { cursor: pointer; font-weight: 900; font-size: .9rem; }
+.calc__legend dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 18px; margin: 0; }
+.calc__legend dl div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: .84rem; }
+.calc__legend dt { margin: 0; }
+.calc__legend dd { margin: 0; color: var(--ink-2); }
+.calc__legend kbd { display: inline-block; min-width: 28px; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); box-shadow: 0 2px 0 var(--line); font: inherit; font-weight: 900; font-size: .8rem; text-align: center; }

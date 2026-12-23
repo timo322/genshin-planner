@@ -38,3 +38,11 @@ describe('parseCombo', () => {
     expect(r.steps[0].key).toBe('b')
   })
 })
+
+describe('short codes', () => {
+  it('reads the placeholder combo', () => {
+    const r = parseCombo('yae E x3 > odette E1 + E2 > valeriy E + CA + Q > mitya hE + CA x5 + Q + CA x5', cands)
+    expect(r.errors).toEqual([])
+    expect(r.steps.filter((s) => s.key === 'mitya').map((s) => s.action)).toEqual(['Ehold', ...Array(5).fill('CA'), 'Q', ...Array(5).fill('CA')])
+  })
+})

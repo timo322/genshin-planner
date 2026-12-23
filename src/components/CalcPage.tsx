@@ -204,6 +204,15 @@ export function CalcPage({ characters, t }: Props) {
           <textarea id="combo-text" rows={4} value={team.combo ?? ''} placeholder={t.calc.comboPlaceholder}
             onChange={(e) => setTeam({ ...team, combo: e.target.value })} />
           <p className="guide__note">{t.calc.comboHint}</p>
+          <details className="calc__legend" open>
+            <summary>{t.calc.legendTitle}</summary>
+            <dl>
+              {t.calc.legend.map(([code, meaning]) => (
+                <div key={code}><dt><kbd>{code}</kbd></dt><dd>{meaning}</dd></div>
+              ))}
+            </dl>
+            <p className="guide__note">{t.calc.legendWords}</p>
+          </details>
           {parsed && parsed.errors.length > 0 && (
             <p className="calc__errors" role="alert">{t.calc.comboErrors(parsed.errors.map((e) => `« ${e.text} »`).join(', '))}</p>
           )}

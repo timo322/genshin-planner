@@ -17,10 +17,10 @@ export const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u
 // Lowercase, accent-free words for each generic action.
 const WORDS: [string, ActionId][] = [
   ['competence chargee', 'Ehold'], ['competence charge', 'Ehold'], ['competence maintenue', 'Ehold'], ['competence longue', 'Ehold'], ['e maintenu', 'Ehold'],
-  ['e long', 'Ehold'], ['hold e', 'Ehold'], ['held skill', 'Ehold'], ['hold skill', 'Ehold'], ['e hold', 'Ehold'], ['charged skill', 'Ehold'],
+  ['e long', 'Ehold'], ['hold e', 'Ehold'], ['he', 'Ehold'], ['ehold', 'Ehold'], ['e hold', 'Ehold'], ['held skill', 'Ehold'], ['hold skill', 'Ehold'], ['e hold', 'Ehold'], ['charged skill', 'Ehold'],
   ['competence courte', 'E'], ['competence', 'E'], ['comp', 'E'], ['skill', 'E'], ['tap e', 'E'], ['e', 'E'],
   ['dechainement', 'Q'], ['ultime', 'Q'], ['ult', 'Q'], ['burst', 'Q'], ['q', 'Q'],
-  ['attaque chargee', 'CA'], ['attaque charge', 'CA'], ['charged attack', 'CA'], ['tir vise', 'CA'], ['aimed shot', 'CA'], ['chargee', 'CA'], ['ca', 'CA'],
+  ['attaque chargee', 'CA'], ['attaque charge', 'CA'], ['charged attack', 'CA'], ['tir vise', 'CA'], ['aimed shot', 'CA'], ['chargee', 'CA'], ['ca', 'CA'], ['c', 'CA'],
   ['attaque plongeante', 'P'], ['plongee', 'P'], ['plunge', 'P'],
   ['attaque normale', 'N+'], ['attaque', 'N+'], ['normal attack', 'N+'], ['normale', 'N+'], ['na', 'N+'], ['aa', 'N+'], ['n', 'N+'],
 ]
