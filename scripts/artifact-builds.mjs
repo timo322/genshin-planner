@@ -152,5 +152,6 @@ export default {
   'Traveler (Electro)': [['Emblem of Severed Fate', 'key'], [SUPPORT_NO, 'mid']],
   'Traveler (Dendro)': [['Deepwood Memories', 'key'], [SUPPORT_NO, 'mid']],
   'Traveler (Hydro)': [['Emblem of Severed Fate', 'key'], ['mix: hp el', 'mid']],
+  'Traveler (Cryo)': [['Blizzard Strayer', 'mid'], [SUPPORT_NO, 'mid']],
   'Traveler (Pyro)': [[SCROLL, 'key'], [SUPPORT_NO, 'mid']],
 }

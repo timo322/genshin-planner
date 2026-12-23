@@ -251,4 +251,18 @@ export default {
     cons: 'low mid low low low mid',
     weapons: [['Favonius Sword', 'mid'], ['Sacrificial Sword', 'mid'], ['Primordial Jade Cutter', 'mid']],
   },
+  'Traveler (Cryo)': {
+    role: ['DPS ou sous-DPS Cryo', 'Cryo DPS or sub-DPS'],
+    dps: [
+      ['Sa compétence crée une Étoile de givre qui suit l’équipe et tire des cristaux de glace en Cryo.', 'Their Skill creates a Frostpierce Star that follows the party and fires Cryo ice crystals.'],
+      ['Avec l’Étoile, ses attaques normales, chargées et plongeantes passent en Cryo et gagnent 80 % de son ATQ en dégâts.', 'With the Star out, their normal, charged and plunging attacks turn Cryo and gain 80% of their ATK as damage.'],
+      ['La Supraconduction et la Dispersion Cryo de l’équipe deviennent leurs versions stellaires, plus fortes avec son ATQ.', 'The party’s Superconduct and Cryo Swirl become their Stellar versions, scaling with their ATK.'],
+    ],
+    teams: [
+      { n: ['Stellaire', 'Stellar'], m: ['Traveler (Cryo)', 'Fischl', 'Venti', 'Bennett'], t: ['Fischl déclenche la Supraconduction, Venti la Dispersion Cryo.', 'Fischl triggers Superconduct, Venti triggers Cryo Swirl.'] },
+    ],
+    combo: [['E', 'Q', 'N3', 'swap'], ['E pour l’Étoile, Q, puis attaques normales : chaque coup déclenche un tir de l’Étoile.', 'E for the Star, Q, then normal attacks: each hit makes the Star fire.']],
+    cons: 'mid mid low low low mid',
+    weapons: [['Exaiphanes Blade', 'high', 'sig', ['Sa meilleure arme.', 'Their best weapon.']], ['Favonius Sword', 'mid'], ['Sacrificial Sword', 'mid']],
+  },
 }

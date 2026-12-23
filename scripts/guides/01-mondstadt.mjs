@@ -110,7 +110,7 @@ export default {
     ],
     combo: [['Q', 'E', 'swap'], ['Q d’abord : le cyclone travaille pendant que le DPS frappe.', 'Q first: the vortex works while the DPS attacks.']],
     cons: 'low high low mid low high',
-    weapons: [['Elegy for the End', 'high', 'sig', ['Maîtrise et ATQ pour toute l’équipe.', 'Mastery and ATK for the whole team.']], ['The Stringless', 'mid'], ['Favonius Warbow', 'mid']],
+    weapons: [['The Daybreak Chronicles', 'high', 'sig', ['Sa nouvelle meilleure arme.', 'Their new best weapon.']], ['Elegy for the End', 'high', ['Maîtrise et ATQ pour toute l’équipe.', 'Mastery and ATK for the whole team.']], ['The Stringless', 'mid'], ['Favonius Warbow', 'mid']],
   },
   Klee: {
     role: ['DPS Pyro sur le terrain', 'On-field Pyro DPS'],

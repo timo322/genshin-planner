@@ -12,7 +12,7 @@ const g = require('genshin-db')
 const gdbVersion = require('genshin-db/package.json').version
 
 const ENKA_CHARACTERS =
-  'https://raw.githubusercontent.com/EnkaNetwork/API-docs/master/store/characters.json'
+  'https://raw.githubusercontent.com/EnkaNetwork/API-docs/master/store/gi/avatars.json'
 const CACHE = new URL('../.cache/enka-characters.json', import.meta.url)
 const YATTA = (key) => `https://gi.yatta.moe/api/v2/en/avatar/${key}`
 const OUT = new URL('../src/data/game-data.json', import.meta.url)
